@@ -94,6 +94,7 @@ return { applied: after.markdown.includes('Edited first paragraph.') }
 - Keep the title block first and formatted as H1, even when its text is empty. Never remove it or insert blocks before it. Retitle a spec by editing that H1, not the root `title` that `getContent` returns.
 - Prefer bold text in the header row of tables you create.
 - Use `<ins>` for underline, including combined formatting: `<ins>**bold and underlined**</ins>`. Do not use `<u>`, which only works in HTML imports.
+- Highlight with `<mark>text</mark>` (yellow). For another color, add a `background-color` from the palette: `<mark style="background-color: #e3ecf2">text</mark>`, with grey `#e6e6e6`, red `#f8e5e2`, green `#daecdf`, blue `#e3ecf2` or purple `#ede7f3`. Any other color snaps to the nearest of these; transparent, white or black removes the highlight. Other attributes and styles on `<mark>` are ignored. Put other formatting inside: `<mark>**bold**</mark>`.
 
 ## Images
 

@@ -33,7 +33,6 @@ Example helper function:
 // existingNodeId (string): the node id you are positioning relative to
 // nodeToPosition: the node you are trying to position relative to the existing node
 async function placeNodeRelativeToOtherNode(existingNodeId, nodeToPosition) {
-
   // 1: find the parent of existing node
   const existingNode = await figma.getNodeByIdAsync(existingNodeId);
   const parent = existingNode.parent
@@ -74,17 +73,19 @@ Example helper function:
 ```javascript
 function addNodeToSection(node, section) {
   // Ensure this is a section
-  if (section.type !== 'SECTION') {
-    console.log('The node provided is not a section')
-    return
+  if (!section || section.type !== 'SECTION') {
+    throw new Error('The node provided is not a section')
   }
 
   // Append FIRST, then position using section-local coordinates
   section.appendChild(node)
   node.x = 32
   node.y = 32
-  console.log(`Moved ${node.name} into ${section.name}`)
 
   // ... resize section if needed, (see [create-section](create-section.md) — "Resizing an Existing Section" for more info)
+  return { mutatedNodeIds: [node.id, section.id] }
 }
+
+// In the top-level script, after resolving node and section:
+return addNodeToSection(node, section)
 ```

@@ -1,7 +1,7 @@
 {
   "name": "figma",
   "description": "Plugin that includes the Figma MCP server and Skills for common workflows",
-  "version": "2.2.246",
+  "version": "2.2.254",
   "author": {
     "name": "Figma"
   }

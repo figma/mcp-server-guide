@@ -85,7 +85,7 @@ label.resize(48, 48)
 label.text.fontSize = 20
 applyLabelColor(label, LABEL_COLOR_PRESETS.blue)
 
-figma.closePlugin()
+return { createdNodeIds: [label.id] }
 ```
 
 ## Batch Creation: Numbered Sequence
@@ -283,8 +283,8 @@ return pairs.map(({ label, sticky }) => ({ labelId: label.id, stickyId: sticky.i
 
 ## Key Points
 
-- **Always wrap code in an async IIFE:** `(async () => { ... })();`
-- **Always call `figma.closePlugin()`** at the end of every code path.
+- **Use top-level `await` and `return`.** `use_figma` supplies the async context; do not wrap the script in an async IIFE or call `figma.closePlugin()`.
+- **Return created or mutated node IDs.** `console.log()` output is not returned to the agent.
 - **Follow the [canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids)** for `label.text.characters` — always load `label.text.fontName` dynamically; never hardcode the family/style.
 - **Use fixed size — do NOT use `fitShapeToText`.** Labels are compact by design; their size is fixed at 48×48 (single char) or 64×64 (two chars).
 - **Width must equal height** so the ELLIPSE renders as a perfect circle.

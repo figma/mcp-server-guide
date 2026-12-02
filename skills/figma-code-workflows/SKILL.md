@@ -1,6 +1,6 @@
 ---
 name: figma-code-workflows
-description: Use this skill to bring an existing local project, HTML file, or GitHub repo into Figma as code, or to pull GitHub updates into linked Figma code. It covers editable Design layers, runnable Code Layers, standalone Code/Make files, and fixing imported previews. Use it when the user says which Figma output they want, either by naming the type or by describing it. Wanting to run, click through, or interact with the imported app in Figma counts as asking for runnable code. Also use it when they give a Figma file link or key as the destination. Don't use it when the main goal is to publish or share to Figma Gallery; the gallery-sharing skill handles that. Also skip it for writing new code components, building local projects, or vague requests to "make a code project" that don't say where the code should go in Figma. In those cases, ask about the output first.
+description: Import existing local projects, HTML files, or GitHub repos into Figma as editable Design layers, runnable Code Layers, or standalone Code/Make files; pull GitHub updates into linked Figma code; fix imported previews. Requires a specified Figma output, by type or intent, or a destination Figma file link/key. Running, clicking through, or interacting with the imported app in Figma specifies runnable code; Figma Code/Make names alone do not specify an output. Excludes Gallery publishing/sharing, new code components, local builds, and vague “make a code project” requests.
 disable-model-invocation: false
 ---
 

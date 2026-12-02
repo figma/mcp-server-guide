@@ -1,6 +1,6 @@
 # Plugin API Index
 
-> Full typings: `plugin-api-standalone.d.ts` (10,339 lines)
+> Full typings: `plugin-api-standalone.d.ts` (10,854 lines)
 > Grep by symbol name to jump to definition. All `L#` line numbers refer to that file.
 > This index describes the APIs available through `use_figma`. See the `.d.ts` for full type declarations.
 
@@ -119,13 +119,13 @@ setBoundVariableForEffect(effect, field, variable)  → returns NEW effect — r
 setBoundVariableForLayoutGrid(grid, field, variable)
 ```
 
-**Variable (L9228):** `name`, `resolvedType`, `codeSyntax`, `scopes`, `hiddenFromPublishing`, `valuesByMode`, `variableCollectionId`
+**Variable (L9063):** `name`, `resolvedType`, `codeSyntax`, `scopes`, `hiddenFromPublishing`, `valuesByMode`, `variableCollectionId`
 
 - `setVariableCodeSyntax(platform, value)` — platform: `'WEB' | 'ANDROID' | 'iOS'`
 - `setValueForMode(modeId, value)`
 - `remove()`
 
-**VariableCollection (L9442):** `name`, `modes`, `variableIds`, `defaultModeId`, `hiddenFromPublishing`
+**VariableCollection (L9277):** `name`, `modes`, `variableIds`, `defaultModeId`, `hiddenFromPublishing`
 
 - `addMode(name)` → `modeId`; `removeMode(modeId)`; `renameMode(modeId, name)`
 
@@ -137,37 +137,37 @@ setBoundVariableForLayoutGrid(grid, field, variable)
 
 | Node                   | L#    | Key characteristics                                |
 | ---------------------- | ----- | -------------------------------------------------- |
-| `DocumentNode`         | L8040 | Root; `children: PageNode[]`                       |
-| `PageNode`             | L8187 | `children`, local styles, `backgrounds`            |
-| `FrameNode`            | L8321 | `DefaultFrameMixin` — auto-layout, clips, children |
-| `GroupNode`            | L8331 | Children only, no auto-layout                      |
-| `ComponentNode`        | L8695 | Like Frame + publishable                           |
-| `ComponentSetNode`     | L8678 | Variant set container                              |
-| `InstanceNode`         | L8730 | Like Frame; `mainComponent`, `detach()`            |
-| `RectangleNode`        | L8388 | `DefaultShapeMixin` + corners                      |
-| `EllipseNode`          | L8418 | + `arcData`                                        |
-| `LineNode`             | L8407 |                                                    |
-| `PolygonNode`          | L8439 |                                                    |
-| `StarNode`             | L8460 |                                                    |
-| `VectorNode`           | L8487 | Vector paths                                       |
-| `TextNode`             | L8505 | Rich text, fonts, segments                         |
-| `TextPathNode`         | L8577 | Text along path                                    |
-| `BooleanOperationNode` | L8823 | `booleanOperation` property                        |
-| `SliceNode`            | L8378 | Export only                                        |
-| `SectionNode`          | L9719 | Grouping + fills                                   |
-| `TableNode`            | L8884 | `TableCellNode` children                           |
+| `DocumentNode`         | L7875 | Root; `children: PageNode[]`                       |
+| `PageNode`             | L8022 | `children`, local styles, `backgrounds`            |
+| `FrameNode`            | L8156 | `DefaultFrameMixin` — auto-layout, clips, children |
+| `GroupNode`            | L8166 | Children only, no auto-layout                      |
+| `ComponentNode`        | L8530 | Like Frame + publishable                           |
+| `ComponentSetNode`     | L8513 | Variant set container                              |
+| `InstanceNode`         | L8565 | Like Frame; `mainComponent`, `detach()`            |
+| `RectangleNode`        | L8223 | `DefaultShapeMixin` + corners                      |
+| `EllipseNode`          | L8253 | + `arcData`                                        |
+| `LineNode`             | L8242 |                                                    |
+| `PolygonNode`          | L8274 |                                                    |
+| `StarNode`             | L8295 |                                                    |
+| `VectorNode`           | L8322 | Vector paths                                       |
+| `TextNode`             | L8340 | Rich text, fonts, segments                         |
+| `TextPathNode`         | L8412 | Text along path                                    |
+| `BooleanOperationNode` | L8658 | `booleanOperation` property                        |
+| `SliceNode`            | L8213 | Export only                                        |
+| `SectionNode`          | L9554 | Grouping + fills                                   |
+| `TableNode`            | L8719 | `TableCellNode` children                           |
 
-**FigJam only:** `StickyNode` L8844, `ConnectorNode` L9145, `ShapeWithTextNode` L9026, `StampNode` L8870, `CodeBlockNode` L9104, `EmbedNode` L9626, `LinkUnfurlNode` L9666, `MediaNode` L9686
+**FigJam only:** `StickyNode` L8679, `ConnectorNode` L8980, `ShapeWithTextNode` L8861, `StampNode` L8705, `CodeBlockNode` L8939, `EmbedNode` L9461, `LinkUnfurlNode` L9501, `MediaNode` L9521
 
-**Slides only:** `SlideNode` L9762, `SlideRowNode` L9792, `SlideGridNode` L9805
+**Slides only:** `SlideNode` L9597, `SlideRowNode` L9627, `SlideGridNode` L9640
 
 **Union types:**
 
 ```
-type SceneNode  (L9893) = FrameNode | GroupNode | SliceNode | RectangleNode | LineNode
+type SceneNode  (L9728) = FrameNode | GroupNode | SliceNode | RectangleNode | LineNode
   | EllipseNode | PolygonNode | StarNode | VectorNode | TextNode | ComponentSetNode
   | ComponentNode | InstanceNode | BooleanOperationNode | SectionNode | ...
-type BaseNode   (L9889) = DocumentNode | PageNode | SceneNode
+type BaseNode   (L9724) = DocumentNode | PageNode | SceneNode
 ```
 
 ---
@@ -191,15 +191,15 @@ type BaseNode   (L9889) = DocumentNode | PageNode | SceneNode
 | `CornerMixin`                | L6498 | `cornerRadius`, `cornerSmoothing`                                                               |
 | `RectangleCornerMixin`       | L6521 | Per-corner radii                                                                                |
 | `ExportMixin`                | L6542 | `exportSettings`, `exportAsync()`                                                               |
-| `ReactionMixin`              | L6691 | `reactions` (prototyping)                                                                       |
-| `PublishableMixin`           | L6862 | `description`, `key`, `getPublishStatusAsync()`                                                 |
-| `ComponentPropertiesMixin`   | L7163 | `componentProperties`, `addComponentProperty()`                                                 |
+| `InteractivityMixin` | L10648 | `getInteractionsAsync()`, `createInteractionAsync()`, `updateActionAsync()` |
+| `PublishableMixin`           | L6697 | `description`, `key`, `getPublishStatusAsync()`                                                 |
+| `ComponentPropertiesMixin`   | L6998 | `componentProperties`, `addComponentProperty()`                                                 |
 | `PluginDataMixin`            | L4124 | `getSharedPluginData()`, `setSharedPluginData()`, `getSharedPluginDataKeys()`                   |
 | `FramePrototypingMixin`      | L6638 | `overflowDirection`, `numberOfFixedChildren`                                                    |
-| `BaseFrameMixin`             | L6928 | ChildrenMixin + LayoutMixin + AutoLayoutMixin + GeometryMixin + …                               |
-| `DefaultFrameMixin`          | L6985 | BaseFrameMixin + FramePrototypingMixin + ReactionMixin                                          |
-| `DefaultShapeMixin`          | L6916 | BlendMixin + GeometryMixin + LayoutMixin + ExportMixin + ReactionMixin                          |
-| `ExplicitVariableModesMixin` | L8164 | `setExplicitVariableModeForCollection()`                                                        |
+| `BaseFrameMixin`             | L6763 | ChildrenMixin + LayoutMixin + AutoLayoutMixin + GeometryMixin + …                               |
+| `DefaultFrameMixin`          | L6820 | BaseFrameMixin + FramePrototypingMixin + InteractivityMixin                                          |
+| `DefaultShapeMixin`          | L6751 | BlendMixin + GeometryMixin + LayoutMixin + ExportMixin + InteractivityMixin                          |
+| `ExplicitVariableModesMixin` | L7999 | `setExplicitVariableModeForCollection()`                                                        |
 
 ---
 
@@ -239,7 +239,7 @@ type BaseNode   (L9889) = DocumentNode | PageNode | SceneNode
 | Type                | L#    | Notes                                                                                  |
 | ------------------- | ----- | -------------------------------------------------------------------------------------- |
 | `FontName`          | L1850 | `{ family: string, style: string }`                                                    |
-| `TextNode`          | L8505 | `characters`, `textAlignHorizontal`, `fontSize`, `fontName`, `getStyledTextSegments()` |
+| `TextNode`          | L8340 | `characters`, `textAlignHorizontal`, `fontSize`, `fontName`, `getStyledTextSegments()` |
 | `StyledTextSegment` | L3255 | Per-range text properties                                                              |
 | `LetterSpacing`     | L3195 | `{ value, unit: 'PIXELS'\|'PERCENT' }`                                                 |
 | `LineHeight`        | L3199 | `{ value, unit } \| { unit: 'AUTO' }`                                                  |
@@ -253,14 +253,14 @@ type BaseNode   (L9889) = DocumentNode | PageNode | SceneNode
 
 | Type                          | L#    | Notes                                                                         |
 | ----------------------------- | ----- | ----------------------------------------------------------------------------- |
-| `Variable`                    | L9228 | Core variable object                                                          |
-| `VariableCollection`          | L9442 | Collection of variables + modes                                               |
-| `VariableAlias`               | L9196 | Reference to another variable                                                 |
-| `VariableValue`               | L9200 | `boolean \| string \| number \| RGB \| RGBA \| MotionEasing \| VariableAlias` |
-| `VariableResolvedDataType`    | L9195 | `'BOOLEAN' \| 'COLOR' \| 'FLOAT' \| 'STRING' \| 'TIMING' \| 'EASING'`         |
+| `Variable`                    | L9063 | Core variable object                                                          |
+| `VariableCollection`          | L9277 | Collection of variables + modes                                               |
+| `VariableAlias`               | L9031 | Reference to another variable                                                 |
+| `VariableValue`               | L9035 | `boolean \| string \| number \| RGB \| RGBA \| MotionEasing \| VariableAlias` |
+| `VariableResolvedDataType`    | L9030 | `'BOOLEAN' \| 'COLOR' \| 'FLOAT' \| 'STRING' \| 'TIMING' \| 'EASING'`         |
 | `VariableDataType`            | L3396 | Includes `'VARIABLE_ALIAS' \| 'EXPRESSION'`                                   |
-| `VariableScope`               | L9201 | Where variable can be applied                                                 |
-| `CodeSyntaxPlatform`          | L9227 | `'WEB' \| 'ANDROID' \| 'iOS'`                                                 |
+| `VariableScope`               | L9036 | Where variable can be applied                                                 |
+| `CodeSyntaxPlatform`          | L9062 | `'WEB' \| 'ANDROID' \| 'iOS'`                                                 |
 | `VariableBindableNodeField`   | L4497 | Node fields that accept variable binding                                      |
 | `VariableBindableTextField`   | L4525 | Text-specific bindable fields                                                 |
 | `VariableBindablePaintField`  | L4534 | `'color'`                                                                     |
@@ -272,14 +272,14 @@ type BaseNode   (L9889) = DocumentNode | PageNode | SceneNode
 
 | Interface        | L#     | Notes                                                  |
 | ---------------- | ------ | ------------------------------------------------------ |
-| `BaseStyleMixin` | L9954  | `name`, `id`, `key`, `type`, `description`, `remove()` |
-| `PaintStyle`     | L9974  | `type:'PAINT'`, `paints: Paint[]`                      |
-| `TextStyle`      | L9990  | `type:'TEXT'`, font properties                         |
-| `EffectStyle`    | L10063  | `type:'EFFECT'`, `effects: Effect[]`                   |
-| `GridStyle`      | L10079  | `type:'GRID'`, `layoutGrids`                           |
-| `CustomAnimationStyle` | L10095 | `type:'CUSTOM_ANIMATION'`, `animationEntries`, `addAnimationEntryAsync()`, `removeAnimationEntry()` |
-| `type BaseStyle` | L10145 | Union of all five                                      |
-| `type StyleType` | L9932  | `'PAINT' \| 'TEXT' \| 'EFFECT' \| 'GRID' \| 'CUSTOM_ANIMATION'`              |
+| `BaseStyleMixin` | L9789  | `name`, `id`, `key`, `type`, `description`, `remove()` |
+| `PaintStyle`     | L9809  | `type:'PAINT'`, `paints: Paint[]`                      |
+| `TextStyle`      | L9825  | `type:'TEXT'`, font properties                         |
+| `EffectStyle`    | L9898  | `type:'EFFECT'`, `effects: Effect[]`                   |
+| `GridStyle`      | L9914  | `type:'GRID'`, `layoutGrids`                           |
+| `CustomAnimationStyle` | L9930 | `type:'CUSTOM_ANIMATION'`, `animationEntries`, `addAnimationEntryAsync()`, `removeAnimationEntry()` |
+| `type BaseStyle` | L9980 | Union of all five                                      |
+| `type StyleType` | L9767  | `'PAINT' \| 'TEXT' \| 'EFFECT' \| 'GRID' \| 'CUSTOM_ANIMATION'`              |
 
 ---
 
@@ -319,16 +319,25 @@ type BaseNode   (L9889) = DocumentNode | PageNode | SceneNode
 
 ## Prototyping
 
-| Type                  | L#    | Notes                                                     |
-| --------------------- | ----- | --------------------------------------------------------- |
-| `Reaction`            | L3392 | trigger + action pair                                     |
-| `Trigger`             | L3504 | what initiates the reaction                               |
-| `Action`              | L3431 | what happens                                              |
-| `Transition`          | L3503 | `SimpleTransition \| DirectionalTransition`               |
-| `Easing`              | L3540 | easing curve definition                                   |
-| `Navigation`          | L3536 | `'NAVIGATE'\|'SWAP'\|'OVERLAY'\|'SCROLL_TO'\|'CHANGE_TO'` |
-| `OverflowDirection`   | L3958 | `'NONE'\|'HORIZONTAL'\|'VERTICAL'\|'BOTH'`                |
-| `OverlayPositionType` | L3962 | overlay placement                                         |
+Use the Interactivity API for prototype interaction reads and edits in `use_figma`:
+`getInteractionsAsync`, `createInteractionAsync`, `updateInteractionAsync`,
+`insertActionAsync`, `updateActionAsync`, `replaceActionAsync`, `removeActionAsync`,
+`moveActionAsync`, and `removeInteractionAsync`.
+
+The Reactions API is not available in this runtime. Do not read, probe, or write `reactions` or
+`setReactionsAsync`, even if another typings file advertises them.
+
+| Type | L# |
+| --- | --- |
+| `InteractivityMixin` | L10648 |
+| `Interaction` | L10176 |
+| `SupportedInteractionTrigger` | L10363 |
+| `SupportedInteractionAction` | L10396 |
+| `InteractionActionPatch` | L10253 |
+| `InteractionTransition` | L10418 |
+| `Easing` | L3540 |
+| `OverflowDirection` | L3958 |
+| `OverlayPositionType` | L3962 |
 
 ---
 
@@ -352,7 +361,7 @@ type BaseNode   (L9889) = DocumentNode | PageNode | SceneNode
 
 **TeamLibraryAPI (L1337):** `getAvailableLibraryVariableCollectionsAsync()`, `getVariablesInLibraryCollectionAsync(key)`. Import variables with `figma.variables.importVariableByKeyAsync(key)`.
 
-**Image (L10146):** `hash`, `getBytesAsync()`, `getSizeAsync()`
+**Image (L9981):** `hash`, `getBytesAsync()`, `getSizeAsync()`
 
 ---
 
@@ -418,7 +427,7 @@ MinimalStrokesMixin     IndividualStrokesMixin  MinimalFillsMixin       Variable
 PresetVariableWidthStrokePropertiesCustomVariableWidthStrokePropertiesVariableWidthStrokePropertiesComplexStrokeProperties
 ScatterBrushProperties  StretchBrushProperties  BrushStrokeProperties   DynamicStrokeProperties
 GeometryMixin           ComplexStrokesMixin     CornerMixin             RectangleCornerMixin
-ExportMixin             FramePrototypingMixin   VectorLikeMixin         ReactionMixin
+ExportMixin             FramePrototypingMixin   VectorLikeMixin
 DocumentationLink       PublishableMixin        DefaultShapeMixin       BaseFrameMixin
 DefaultFrameMixin       OpaqueNodeMixin         MinimalBlendMixin       Annotation
 AnnotationProperty      AnnotationPropertyType  AnnotationsMixin        Measurement
