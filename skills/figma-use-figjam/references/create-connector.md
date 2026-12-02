@@ -11,8 +11,7 @@ const connector = figma.createConnector()
 connector.connectorStart = { endpointNodeId: '123:456', magnet: 'AUTO' }
 connector.connectorEnd = { endpointNodeId: '123:789', magnet: 'AUTO' }
 
-console.log('Created connector:', connector.id)
-figma.closePlugin()
+return { createdNodeIds: [connector.id] }
 ```
 
 ## Connector Endpoints
@@ -72,7 +71,7 @@ connector.connectorEnd = { endpointNodeId: nodeB.id, magnet: 'AUTO' }
 connector.connectorStartStrokeCap = 'NONE'
 connector.connectorEndStrokeCap = 'ARROW_LINES'
 
-figma.closePlugin()
+return { createdNodeIds: [connector.id] }
 ```
 
 ### Common arrow configurations
@@ -120,7 +119,7 @@ connector.connectorEnd = { endpointNodeId: nodeB.id, magnet: 'AUTO' }
 connector.text.fontName = font
 connector.text.characters = 'depends on' // This is the visible label
 
-figma.closePlugin()
+return { createdNodeIds: [connector.id] }
 ```
 
 ### Modifying label on an existing connector
@@ -129,11 +128,13 @@ For existing connectors that already have text, `text.fontName` is valid and can
 
 ```javascript
 const connector = await figma.getNodeByIdAsync('123:456')
-if (connector && connector.type === 'CONNECTOR') {
-  await figma.loadFontAsync(connector.text.fontName)
-  connector.text.characters = 'new label'
+if (!connector || connector.type !== 'CONNECTOR') {
+  throw new Error('Expected a CONNECTOR node at 123:456')
 }
-figma.closePlugin()
+
+await figma.loadFontAsync(connector.text.fontName)
+connector.text.characters = 'new label'
+return { mutatedNodeIds: [connector.id] }
 ```
 
 ## Color Presets
@@ -168,7 +169,7 @@ connector.connectorStart = { endpointNodeId: nodeA.id, magnet: 'AUTO' }
 connector.connectorEnd = { endpointNodeId: nodeB.id, magnet: 'AUTO' }
 connector.strokes = [{ type: 'SOLID', color: h(0x3d, 0xad, 0xff) }] // Blue #3DADFF
 
-figma.closePlugin()
+return { createdNodeIds: [connector.id] }
 ```
 
 ### Changing color on an existing connector
@@ -177,10 +178,12 @@ figma.closePlugin()
 const h = (r, g, b) => ({ r: r / 255, g: g / 255, b: b / 255 })
 
 const connector = await figma.getNodeByIdAsync('123:456')
-if (connector && connector.type === 'CONNECTOR') {
-  connector.strokes = [{ type: 'SOLID', color: h(0xff, 0x75, 0x56) }] // Red #FF7556
+if (!connector || connector.type !== 'CONNECTOR') {
+  throw new Error('Expected a CONNECTOR node at 123:456')
 }
-figma.closePlugin()
+
+connector.strokes = [{ type: 'SOLID', color: h(0xff, 0x75, 0x56) }] // Red #FF7556
+return { mutatedNodeIds: [connector.id] }
 ```
 
 ## Stroke Weight and Dash Pattern
@@ -201,7 +204,7 @@ connector.dashPattern = [2, 4]
 // Solid line (default)
 connector.dashPattern = []
 
-figma.closePlugin()
+return { createdNodeIds: [connector.id] }
 ```
 
 ## Finding Connectors Attached to a Node
@@ -210,15 +213,19 @@ Every node with connectors has an `attachedConnectors` property:
 
 ```javascript
 const node = await figma.getNodeByIdAsync('123:456')
-if (node && 'attachedConnectors' in node) {
-  for (const conn of node.attachedConnectors) {
-    console.log('Connector:', conn.id, 'type:', conn.connectorLineType)
-    console.log('  start:', JSON.stringify(conn.connectorStart))
-    console.log('  end:', JSON.stringify(conn.connectorEnd))
-    console.log('  label:', conn.text.characters)
-  }
+if (!node || !('attachedConnectors' in node)) {
+  throw new Error('Expected a node with attachedConnectors at 123:456')
 }
-figma.closePlugin()
+
+return {
+  connectors: node.attachedConnectors.map((connector) => ({
+    id: connector.id,
+    lineType: connector.connectorLineType,
+    start: connector.connectorStart,
+    end: connector.connectorEnd,
+    label: connector.text.characters,
+  })),
+}
 ```
 
 ## Batch Creation: Connecting a Chain of Nodes with Labels
@@ -229,8 +236,10 @@ const labels = ['Step 1→2', 'Step 2→3', 'Step 3→4']
 const font = { family: 'Inter', style: 'Regular' }
 await figma.loadFontAsync(font)
 
+const createdNodeIds = []
 for (let i = 0; i < nodeIds.length - 1; i++) {
   const connector = figma.createConnector()
+  createdNodeIds.push(connector.id)
   connector.connectorStart = { endpointNodeId: nodeIds[i], magnet: 'AUTO' }
   connector.connectorEnd = { endpointNodeId: nodeIds[i + 1], magnet: 'AUTO' }
   connector.connectorStartStrokeCap = 'NONE'
@@ -241,7 +250,7 @@ for (let i = 0; i < nodeIds.length - 1; i++) {
   connector.text.characters = labels[i]
 }
 
-figma.closePlugin()
+return { createdNodeIds }
 ```
 
 ## Batch Creation: Flowchart with Shapes and Connectors
@@ -279,8 +288,10 @@ for (let i = 0; i < steps.length; i++) {
   nodes.push(shape)
 }
 
+const createdNodeIds = nodes.map((node) => node.id)
 for (let i = 0; i < nodes.length - 1; i++) {
   const connector = figma.createConnector()
+  createdNodeIds.push(connector.id)
   connector.connectorStart = { endpointNodeId: nodes[i].id, magnet: 'AUTO' }
   connector.connectorEnd = { endpointNodeId: nodes[i + 1].id, magnet: 'AUTO' }
   connector.connectorStartStrokeCap = 'NONE'
@@ -288,7 +299,7 @@ for (let i = 0; i < nodes.length - 1; i++) {
   connector.strokes = [{ type: 'SOLID', color: preset.stroke }]
 }
 
-figma.closePlugin()
+return { createdNodeIds }
 ```
 
 ## Batch Creation: Star/Hub Pattern (One Node to Many)
@@ -297,31 +308,35 @@ figma.closePlugin()
 const hubId = '1:100'
 const spokeIds = ['1:200', '1:201', '1:202', '1:203']
 
+const createdNodeIds = []
 for (const spokeId of spokeIds) {
   const connector = figma.createConnector()
+  createdNodeIds.push(connector.id)
   connector.connectorStart = { endpointNodeId: hubId, magnet: 'AUTO' }
   connector.connectorEnd = { endpointNodeId: spokeId, magnet: 'AUTO' }
   connector.connectorEndStrokeCap = 'ARROW_LINES'
 }
 
-figma.closePlugin()
+return { createdNodeIds }
 ```
 
 ## Cloning Connectors
 
 ```javascript
 const original = await figma.getNodeByIdAsync('123:456')
-if (original && original.type === 'CONNECTOR') {
-  const clone = original.clone()
-  console.log('Cloned connector:', clone.id)
+if (!original || original.type !== 'CONNECTOR') {
+  throw new Error('Expected a CONNECTOR node at 123:456')
 }
-figma.closePlugin()
+
+const clone = original.clone()
+
+return { createdNodeIds: [clone.id] }
 ```
 
 ## Key Points
 
-- **Always wrap code in an async IIFE:** `(async () => { ... })();`
-- **Always call `figma.closePlugin()`** at the end of every code path.
+- **Use top-level `await` and `return`.** `use_figma` supplies the async context; do not wrap the script in an async IIFE or call `figma.closePlugin()`.
+- **Return created or mutated node IDs.** `console.log()` output is not returned to the agent.
 - **Visible text = `connector.text.characters`**, NOT `connector.name`. `name` is only the layer name in the panel — it does not appear on the canvas.
 - **Connector text needs explicit font setup.** A new connector's `text.fontName` is invalid by default — load a known font, set `connector.text.fontName`, then set `connector.text.characters`. For existing connectors with text, `text.fontName` is valid and can be loaded directly.
 - **Use `magnet: 'AUTO'`** for most cases — Figma picks the best attachment point.
@@ -329,4 +344,4 @@ figma.closePlugin()
 - **Default caps**: start = `'NONE'`, end = `'ARROW_LINES'` — explicitly set both if you want a different configuration.
 - **Use node IDs** from the user message, not `figma.currentPage.selection`.
 - **Use `attachedConnectors`** to find existing connectors on a node.
-- **Verify changes** by logging before/after values and exporting images when supported.
+- **Verify changes** by returning relevant values with the affected node IDs; use a screenshot when visual verification is needed.

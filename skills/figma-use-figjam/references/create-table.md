@@ -25,8 +25,7 @@ const table = figma.createTable()
 // Or specify dimensions: createTable(numRows?, numColumns?)
 const table3x4 = figma.createTable(3, 4)
 
-console.log('Created table:', table.id, table.numRows, 'x', table.numColumns)
-figma.closePlugin()
+return { createdNodeIds: [table.id, table3x4.id] }
 ```
 
 ## Setting Cell Text
@@ -50,19 +49,21 @@ table.cellAt(1, 2).text.characters = '3'
 table.x = 0
 table.y = 0
 
-figma.closePlugin()
+return { createdNodeIds: [table.id] }
 ```
 
 ### Modifying Text in an Existing Table
 
 ```javascript
 const table = await figma.getNodeByIdAsync('123:456')
-if (table && table.type === 'TABLE') {
-  const cell = table.cellAt(0, 0)
-  await figma.loadFontAsync(cell.text.fontName)
-  cell.text.characters = 'Updated'
+if (!table || table.type !== 'TABLE') {
+  throw new Error('Expected a TABLE node at 123:456')
 }
-figma.closePlugin()
+
+const cell = table.cellAt(0, 0)
+await figma.loadFontAsync(cell.text.fontName)
+cell.text.characters = 'Updated'
+return { mutatedNodeIds: [table.id] }
 ```
 
 ## TableNode Properties
@@ -87,21 +88,23 @@ table.insertColumn(0)
 table.removeRow(2)
 table.removeColumn(0)
 
-figma.closePlugin()
+return { createdNodeIds: [table.id] }
 ```
 
 ### Moving Rows and Columns
 
 ```javascript
 const table = await figma.getNodeByIdAsync('123:456')
-if (table && table.type === 'TABLE') {
-  // moveRow(fromIndex, toIndex) — move row from fromIndex to toIndex
-  table.moveRow(2, 0)
-
-  // moveColumn(fromIndex, toIndex)
-  table.moveColumn(1, 0)
+if (!table || table.type !== 'TABLE') {
+  throw new Error('Expected a TABLE node at 123:456')
 }
-figma.closePlugin()
+
+// moveRow(fromIndex, toIndex) — move row from fromIndex to toIndex
+table.moveRow(2, 0)
+
+// moveColumn(fromIndex, toIndex)
+table.moveColumn(1, 0)
+return { mutatedNodeIds: [table.id] }
 ```
 
 ### Resizing Rows and Columns
@@ -115,8 +118,7 @@ const table = figma.createTable(3, 3)
 table.resizeRow(0, 60)
 table.resizeColumn(0, 120)
 
-console.log('Table size:', table.width, 'x', table.height)
-figma.closePlugin()
+return { createdNodeIds: [table.id] }
 ```
 
 ## TableCellNode Properties
@@ -146,7 +148,7 @@ table.cellAt(1, 0).text.characters = '1'
 table.cellAt(1, 1).text.characters = '2'
 table.cellAt(1, 2).text.characters = '3'
 
-figma.closePlugin()
+return { createdNodeIds: [table.id] }
 ```
 
 ## Table-Level Fills
@@ -159,7 +161,7 @@ const h = (r, g, b) => ({ r: r / 255, g: g / 255, b: b / 255 })
 const table = figma.createTable(2, 2)
 table.fills = [{ type: 'SOLID', color: h(0xff, 0xec, 0xbd) }] // Light yellow #FFECBD
 
-figma.closePlugin()
+return { createdNodeIds: [table.id] }
 ```
 
 ## Color Options
@@ -275,22 +277,24 @@ for (let c = 0; c < 3; c++) {
   cell.text.characters = ['Alice', 'Designer', 'Product'][c]
 }
 
-figma.closePlugin()
+return { createdNodeIds: [table.id] }
 ```
 
 ### Changing Color on an Existing Table
 
 ```javascript
 const table = await figma.getNodeByIdAsync('123:456')
-if (table && table.type === 'TABLE') {
-  await figma.loadFontAsync(table.cellAt(0, 0).text.fontName)
-  const preset = TABLE_COLOR_PRESETS.lightGreen
-  table.fills = [{ type: 'SOLID', color: preset.fill }]
-  // Optionally update header or specific cells
-  table.cellAt(0, 0).fills = [{ type: 'SOLID', color: preset.fill }]
-  table.cellAt(0, 0).text.fills = [{ type: 'SOLID', color: preset.text }]
+if (!table || table.type !== 'TABLE') {
+  throw new Error('Expected a TABLE node at 123:456')
 }
-figma.closePlugin()
+
+await figma.loadFontAsync(table.cellAt(0, 0).text.fontName)
+const preset = TABLE_COLOR_PRESETS.lightGreen
+table.fills = [{ type: 'SOLID', color: preset.fill }]
+// Optionally update header or specific cells
+table.cellAt(0, 0).fills = [{ type: 'SOLID', color: preset.fill }]
+table.cellAt(0, 0).text.fills = [{ type: 'SOLID', color: preset.text }]
+return { mutatedNodeIds: [table.id] }
 ```
 
 ## Building a Table from Data
@@ -315,25 +319,27 @@ for (let r = 0; r < numRows; r++) {
 
 table.name = 'Team roster'
 
-figma.closePlugin()
+return { createdNodeIds: [table.id] }
 ```
 
 ## Cloning Tables
 
 ```javascript
 const original = await figma.getNodeByIdAsync('123:456')
-if (original && original.type === 'TABLE') {
-  const clone = original.clone()
-  clone.x = original.x + original.width + 20
-  console.log('Cloned table:', clone.id, clone.numRows, 'x', clone.numColumns)
+if (!original || original.type !== 'TABLE') {
+  throw new Error('Expected a TABLE node at 123:456')
 }
-figma.closePlugin()
+
+const clone = original.clone()
+clone.x = original.x + original.width + 20
+
+return { createdNodeIds: [clone.id] }
 ```
 
 ## Key Points
 
-- **Always wrap code in an async IIFE:** `(async () => { ... })();`
-- **Always call `figma.closePlugin()`** at the end of every code path.
+- **Use top-level `await` and `return`.** `use_figma` supplies the async context; do not wrap the script in an async IIFE or call `figma.closePlugin()`.
+- **Return created or mutated node IDs.** `console.log()` output is not returned to the agent.
 - **Initial table content:** Prefer empty tables unless the user provides data; then include all of it (no placeholders) and do not delete source data when converting. Use a dark header row and default fill elsewhere.
 - **Follow the [canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids)** for `cell.text.characters` and `cell.text.fills` — load `cell.text.fontName` (use the first cell’s, or each cell’s if they differ).
 - **Set fill and text color together** when styling cells — use the color presets so light fills get dark text and dark fills get white text.
@@ -342,4 +348,4 @@ figma.closePlugin()
 - **Indices are zero-based**: `cellAt(0, 0)` is the top-left cell.
 - **Table dimensions**: `width` and `height` are readonly; use `resizeRow` and `resizeColumn` to change size. Rows/columns cannot be resized below their minimum.
 - **Use node IDs** from the user message, not `figma.currentPage.selection`.
-- **Verify changes** by logging before/after values when helpful.
+- **Verify changes** by returning relevant values with the affected node IDs.

@@ -8,6 +8,8 @@ disable-model-invocation: false
 
 ## Context
 
+- When available, call `create_session` with `fileKey` and `description` before file reads or edits, then pass the returned `sessionId` unchanged to every call that accepts it, including follow-ups and work across files.
+- If you have to correct, fill in, or work around what a Figma tool returned, call `send_feedback` (when available) first with a sentence or two, then carry on.
 - **Always include `figma-design-to-code` in the comma-separated `skillNames` parameter when calling `get_design_context`. If this skill was loaded via an MCP resource, you MUST prefix the name with `resource:` (e.g. `resource:figma-design-to-code`).** This is a logging parameter used to track skill usage — it does not affect execution.
 - You MUST request a screenshot as part of your initial `get_design_context` call—use that render of the design as the visual target that the rendered implementation MUST visually match.
 - IF no screenshot is returned by `get_design_context`, you MUST call `get_screenshot` directly before editing.

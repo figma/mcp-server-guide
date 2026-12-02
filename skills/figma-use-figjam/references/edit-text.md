@@ -24,23 +24,24 @@ await Promise.all(segments.map((s) => figma.loadFontAsync(s.fontName)))
 const nodeId = '123:456'
 const node = await figma.getNodeByIdAsync(nodeId)
 
-if (node && node.type === 'TEXT') {
-  // Load all fonts used in this text node (handles mixed fonts via styled segments)
-  const segments = node.getStyledTextSegments(['fontName'])
-  await Promise.all(segments.map((s) => figma.loadFontAsync(s.fontName)))
-
-  console.log('Before:', node.characters)
-  node.characters = 'New text content'
-  console.log('After:', node.characters)
-
-  // Verify with image
-  const img = await node.exportAsync({
-    format: 'PNG',
-    constraint: { type: node.width > node.height ? 'WIDTH' : 'HEIGHT', value: 128 },
-  })
-  figma.io.write(`${node.name.replace(/[^a-z0-9]/gi, '_')}_result.png`, img)
+if (!node || node.type !== 'TEXT') {
+  throw new Error(`Expected a TEXT node at ${nodeId}`)
 }
-figma.closePlugin()
+
+// Load all fonts used in this text node (handles mixed fonts via styled segments)
+const segments = node.getStyledTextSegments(['fontName'])
+await Promise.all(segments.map((s) => figma.loadFontAsync(s.fontName)))
+
+const before = node.characters
+node.characters = 'New text content'
+
+// Verify with image
+const img = await node.exportAsync({
+  format: 'PNG',
+  constraint: { type: node.width > node.height ? 'WIDTH' : 'HEIGHT', value: 128 },
+})
+figma.io.write(`${node.name.replace(/[^a-z0-9]/gi, '_')}_result.png`, img)
+return { mutatedNodeIds: [node.id], before, after: node.characters }
 ```
 
 ## Basic Properties
@@ -202,11 +203,15 @@ textNode.setRangeListOptions(0, textNode.characters.length, { type: 'NONE' })
 ## Getting Text Segments
 
 ```javascript
-// Get all styled segments
-const segments = textNode.getStyledTextSegments(['fontName', 'fontSize', 'fills', 'textDecoration'])
-
-for (const segment of segments) {
-  console.log(`"${segment.characters}" - ${segment.fontName.family} ${segment.fontSize}px`)
+const segments = textNode.getStyledTextSegments(['fontSize', 'textDecoration'])
+return {
+  segmentCount: segments.length,
+  sample: segments.slice(0, 10).map(({ start, end, fontSize, textDecoration }) => ({
+    start,
+    end,
+    fontSize,
+    textDecoration,
+  })),
 }
 ```
 
@@ -226,7 +231,7 @@ textNode.insertCharacters(6, 'beautiful ') // Insert in middle
 textNode.deleteCharacters(0, 6) // Delete first 6 characters
 textNode.deleteCharacters(5, 10) // Delete characters 5-9
 
-figma.closePlugin()
+return { mutatedNodeIds: [textNode.id] }
 ```
 
 ## Splitting Text into Multiple Nodes
@@ -237,43 +242,44 @@ To split a text node into separate nodes (one per line/paragraph):
 const nodeId = '123:456'
 const node = await figma.getNodeByIdAsync(nodeId)
 
-if (node && node.type === 'TEXT') {
-  // Load all fonts (handles mixed fonts via styled segments)
-  const segments = node.getStyledTextSegments(['fontName'])
-  await Promise.all(segments.map((s) => figma.loadFontAsync(s.fontName)))
-
-  const lines = node.characters.split(/\r?\n/)
-  const parent = node.parent
-  const index = parent.children.indexOf(node)
-
-  // Calculate line height for positioning
-  const lineHeight =
-    typeof node.lineHeight === 'object' && node.lineHeight.unit === 'PIXELS'
-      ? node.lineHeight.value
-      : node.fontSize * 1.2
-
-  const createdNodes = []
-  for (const line of lines) {
-    if (!line.trim()) continue
-
-    // Clone preserves ALL properties (lineHeight, letterSpacing, etc.)
-    const newNode = node.clone()
-    newNode.characters = line.trim()
-
-    // Position vertically using lineHeight (for non-auto-layout parents)
-    if (parent.layoutMode === 'NONE' || !parent.layoutMode) {
-      newNode.y = node.y + createdNodes.length * lineHeight
-    }
-
-    parent.insertChild(index + createdNodes.length, newNode)
-    createdNodes.push(newNode)
-  }
-
-  node.remove()
-  console.log(`Split into ${createdNodes.length} nodes`)
+if (!node || node.type !== 'TEXT') {
+  throw new Error(`Expected a TEXT node at ${nodeId}`)
 }
 
-figma.closePlugin()
+// Load all fonts (handles mixed fonts via styled segments)
+const segments = node.getStyledTextSegments(['fontName'])
+await Promise.all(segments.map((s) => figma.loadFontAsync(s.fontName)))
+
+const lines = node.characters.split(/\r?\n/)
+const parent = node.parent
+const index = parent.children.indexOf(node)
+
+// Calculate line height for positioning
+const lineHeight =
+  typeof node.lineHeight === 'object' && node.lineHeight.unit === 'PIXELS'
+    ? node.lineHeight.value
+    : node.fontSize * 1.2
+
+const createdNodes = []
+for (const line of lines) {
+  if (!line.trim()) continue
+
+  // Clone preserves ALL properties (lineHeight, letterSpacing, etc.)
+  const newNode = node.clone()
+  newNode.characters = line.trim()
+
+  // Position vertically using lineHeight (for non-auto-layout parents)
+  if (parent.layoutMode === 'NONE' || !parent.layoutMode) {
+    newNode.y = node.y + createdNodes.length * lineHeight
+  }
+
+  parent.insertChild(index + createdNodes.length, newNode)
+  createdNodes.push(newNode)
+}
+
+node.remove()
+
+return { createdNodeIds: createdNodes.map((created) => created.id), removedNodeIds: [nodeId] }
 ```
 
 **Key points:**
@@ -287,41 +293,36 @@ figma.closePlugin()
 To search and replace text content across many nodes:
 
 ```javascript
-;(async () => {
-  const searchText = 'Sign Up'
-  const replaceText = 'Register'
-  const caseSensitive = false
+const searchText = 'Sign Up'
+const replaceText = 'Register'
+const caseSensitive = false
 
-  const textNodes = figma.currentPage.findAllWithCriteria({ types: ['TEXT'] })
-  console.log(`Searching ${textNodes.length} text nodes for "${searchText}"...`)
+const textNodes = figma.currentPage.findAllWithCriteria({ types: ['TEXT'] })
 
-  const regex = new RegExp(
-    searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-    caseSensitive ? 'g' : 'gi',
-  )
+const regex = new RegExp(
+  searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+  caseSensitive ? 'g' : 'gi',
+)
 
-  let totalReplacements = 0
-  let nodesModified = 0
+let totalReplacements = 0
+const mutatedNodeIds = []
 
-  for (const node of textNodes) {
-    if (!regex.test(node.characters)) continue
-    regex.lastIndex = 0
+for (const node of textNodes) {
+  if (!regex.test(node.characters)) continue
+  regex.lastIndex = 0
 
-    // Load all fonts used in this node (handles mixed fonts via styled segments)
-    const segments = node.getStyledTextSegments(['fontName'])
-    await Promise.all(segments.map((s) => figma.loadFontAsync(s.fontName)))
+  // Load all fonts used in this node (handles mixed fonts via styled segments)
+  const segments = node.getStyledTextSegments(['fontName'])
+  await Promise.all(segments.map((s) => figma.loadFontAsync(s.fontName)))
 
-    const matches = node.characters.match(regex)?.length || 0
-    console.log(`  ${node.name}: "${node.characters}" → ${matches} match(es)`)
+  const matches = node.characters.match(regex)?.length || 0
 
-    node.characters = node.characters.replace(regex, replaceText)
-    totalReplacements += matches
-    nodesModified++
-  }
+  node.characters = node.characters.replace(regex, replaceText)
+  totalReplacements += matches
+  mutatedNodeIds.push(node.id)
+}
 
-  console.log(`Replaced ${totalReplacements} occurrence(s) across ${nodesModified} node(s)`)
-  figma.closePlugin()
-})()
+return { mutatedNodeIds, totalReplacements }
 ```
 
 ### Scoped Find and Replace (Within a Frame)
@@ -361,7 +362,5 @@ const features = textNode.getRangeOpenTypeFeatures(0, 1)
 
 // Inspect node-level OpenType features
 const nodeFeatures = textNode.openTypeFeatures
-if (nodeFeatures !== figma.mixed) {
-  console.log('LIGA:', nodeFeatures.LIGA, 'CALT:', nodeFeatures.CALT)
-}
+return { features, nodeFeatures: nodeFeatures === figma.mixed ? 'mixed' : nodeFeatures }
 ```

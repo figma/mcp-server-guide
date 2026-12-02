@@ -15,8 +15,7 @@ section.name = 'My Section'
 // Sections start very small — resize to a usable size
 section.resize(400, 300)
 
-console.log('Created section:', section.id, section.name, section.width, 'x', section.height)
-figma.closePlugin()
+return { createdNodeIds: [section.id], name: section.name, width: section.width, height: section.height }
 ```
 
 ## Stickies vs. Text Nodes as section content
@@ -31,20 +30,20 @@ Section names should be **short, navigational identifiers** (e.g. "Brainstorm", 
 const section = figma.createSection()
 section.name = 'What went well' // Short navigational name
 
-console.log('Section name:', section.name)
-figma.closePlugin()
+return { createdNodeIds: [section.id], name: section.name, width: section.width, height: section.height }
 ```
 
 To rename an existing section:
 
 ```javascript
 const section = await figma.getNodeByIdAsync('123:456')
-if (section && section.type === 'SECTION') {
-  console.log('Before:', section.name)
-  section.name = 'Updated name'
-  console.log('After:', section.name)
+if (!section || section.type !== 'SECTION') {
+  throw new Error('Expected a SECTION node at 123:456')
 }
-figma.closePlugin()
+
+section.name = 'Updated name'
+
+return { mutatedNodeIds: [section.id] }
 ```
 
 ## Resizing
@@ -56,8 +55,7 @@ const section = figma.createSection()
 section.name = 'Wide section'
 section.resize(800, 400)
 
-console.log('Size:', section.width, 'x', section.height)
-figma.closePlugin()
+return { createdNodeIds: [section.id], name: section.name, width: section.width, height: section.height }
 ```
 
 ### Resizing an Existing Section
@@ -68,28 +66,28 @@ Do not resize the section to hug its contents if it is meant to be a **participa
 
 ```javascript
 const section = await figma.getNodeByIdAsync('123:456')
-if (section && section.type === 'SECTION') {
-  if (section.children.length < 1) {
-    // for empty sections, choose a reasonable width and height based on the purpose
-    section.resize(800, 400)
-    figma.closePlugin()
-    return
-  }
-  console.log('Before:', section.width, 'x', section.height)
-
-  // Children's x/y are in section-local coordinates, so find the max extents from (0,0)
-  let maxRight = 0
-  let maxBottom = 0
-  for (const child of section.children) {
-    maxRight = Math.max(maxRight, child.x + child.width)
-    maxBottom = Math.max(maxBottom, child.y + child.height)
-  }
-
-  const padding = 32
-  section.resize(maxRight + padding, maxBottom + padding)
-  console.log('After:', section.width, 'x', section.height)
+if (!section || section.type !== 'SECTION') {
+  throw new Error('Expected a SECTION node at 123:456')
 }
-figma.closePlugin()
+
+if (section.children.length < 1) {
+  // for empty sections, choose a reasonable width and height based on the purpose
+  section.resize(800, 400)
+  return { mutatedNodeIds: [section.id], width: section.width, height: section.height }
+}
+
+// Children's x/y are in section-local coordinates, so find the max extents from (0,0)
+let maxRight = 0
+let maxBottom = 0
+for (const child of section.children) {
+  maxRight = Math.max(maxRight, child.x + child.width)
+  maxBottom = Math.max(maxBottom, child.y + child.height)
+}
+
+const padding = 32
+section.resize(maxRight + padding, maxBottom + padding)
+
+return { mutatedNodeIds: [section.id], width: section.width, height: section.height }
 ```
 
 ## Color Palette
@@ -123,7 +121,7 @@ section.name = 'Blue section'
 section.resize(400, 300)
 section.fills = [{ type: 'SOLID', color: h(0xf5, 0xfb, 0xff) }] // Light blue #F5FBFF
 
-figma.closePlugin()
+return { createdNodeIds: [section.id], name: section.name, width: section.width, height: section.height }
 ```
 
 ### Changing the Color of an Existing Section
@@ -132,12 +130,13 @@ figma.closePlugin()
 const h = (r, g, b) => ({ r: r / 255, g: g / 255, b: b / 255 })
 
 const section = await figma.getNodeByIdAsync('123:456')
-if (section && section.type === 'SECTION') {
-  console.log('Before:', JSON.stringify(section.fills))
-  section.fills = [{ type: 'SOLID', color: h(0xeb, 0xff, 0xee) }] // Light green #EBFFEE
-  console.log('After:', JSON.stringify(section.fills))
+if (!section || section.type !== 'SECTION') {
+  throw new Error('Expected a SECTION node at 123:456')
 }
-figma.closePlugin()
+
+section.fills = [{ type: 'SOLID', color: h(0xeb, 0xff, 0xee) }] // Light green #EBFFEE
+
+return { mutatedNodeIds: [section.id] }
 ```
 
 ## Hiding Section Contents
@@ -146,12 +145,13 @@ Toggle whether a section's child nodes are visible:
 
 ```javascript
 const section = await figma.getNodeByIdAsync('123:456')
-if (section && section.type === 'SECTION') {
-  console.log('Contents hidden before:', section.sectionContentsHidden)
-  section.sectionContentsHidden = true
-  console.log('Contents hidden after:', section.sectionContentsHidden)
+if (!section || section.type !== 'SECTION') {
+  throw new Error('Expected a SECTION node at 123:456')
 }
-figma.closePlugin()
+
+section.sectionContentsHidden = true
+
+return { mutatedNodeIds: [section.id] }
 ```
 
 ## Adding Nodes to a Section
@@ -162,20 +162,27 @@ figma.closePlugin()
 
 ```javascript
 const original = await figma.getNodeByIdAsync('123:456')
-if (original && original.type === 'SECTION') {
-  const clone = original.clone()
-  clone.x = original.x + original.width + 32
-  clone.name = original.name + ' (copy)'
-  console.log('Cloned section:', clone.id, clone.name)
+if (!original || original.type !== 'SECTION') {
+  throw new Error('Expected a SECTION node at 123:456')
 }
-figma.closePlugin()
+
+// Keep the example small enough to return every new ID.
+if (original.findAll().length > 100) {
+  throw new Error('Choose a section with at most 100 descendants for this example')
+}
+
+const clone = original.clone()
+clone.x = original.x + original.width + 32
+clone.name = original.name + ' (copy)'
+
+return { createdNodeIds: [clone.id, ...clone.findAll().map((node) => node.id)] }
 ```
 
 ## Key Points
 
-- **Always wrap code in an async IIFE:** `(async () => { ... })();`
-- **Always call `figma.closePlugin()`** at the end of every code path.
+- **Use top-level `await` and `return`.** `use_figma` supplies the async context; do not wrap the script in an async IIFE or call `figma.closePlugin()`.
+- **Return created or mutated node IDs.** `console.log()` output is not returned to the agent.
 - **Use `section.resize(width, height)`** to set section size — `width`/`height` are read-only. Sections also accept `resizeWithoutConstraints(...)`, but `resize(...)` is the preferred method.
 - **Resize sections to fit their children.** After adding children to a section, make sure that the section encompasses the children. If you need to resize it, refer to the example of resizing an existing section.
 - **Use node IDs** from the user message, not `figma.currentPage.selection`.
-- **Verify changes** by logging before/after values and exporting images when supported.
+- **Verify changes** by returning relevant values with the affected node IDs; use a screenshot when visual verification is needed.

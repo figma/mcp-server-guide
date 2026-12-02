@@ -21,8 +21,7 @@ const sticky = figma.createSticky()
 await figma.loadFontAsync(sticky.text.fontName)
 sticky.text.characters = 'Hello from FigJam!'
 
-console.log('Created sticky:', sticky.id, sticky.text.characters)
-figma.closePlugin()
+return { createdNodeIds: [sticky.id] }
 ```
 
 ## Setting Text
@@ -36,18 +35,20 @@ const sticky = figma.createSticky()
 await figma.loadFontAsync(sticky.text.fontName)
 sticky.text.characters = 'Updated text'
 
-figma.closePlugin()
+return { createdNodeIds: [sticky.id] }
 ```
 
 To modify text on an existing sticky:
 
 ```javascript
 const sticky = await figma.getNodeByIdAsync('123:456')
-if (sticky && sticky.type === 'STICKY') {
-  await figma.loadFontAsync(sticky.text.fontName)
-  sticky.text.characters = 'New content'
+if (!sticky || sticky.type !== 'STICKY') {
+  throw new Error('Expected a STICKY node at 123:456')
 }
-figma.closePlugin()
+
+await figma.loadFontAsync(sticky.text.fontName)
+sticky.text.characters = 'New content'
+return { mutatedNodeIds: [sticky.id] }
 ```
 
 ## Color Palette
@@ -79,7 +80,7 @@ await figma.loadFontAsync(sticky.text.fontName)
 sticky.text.characters = 'Blue sticky'
 sticky.fills = [{ type: 'SOLID', color: h(0xa8, 0xda, 0xff) }] // Blue #A8DAFF
 
-figma.closePlugin()
+return { createdNodeIds: [sticky.id] }
 ```
 
 ### Changing the Color of an Existing Sticky
@@ -88,12 +89,13 @@ figma.closePlugin()
 const h = (r, g, b) => ({ r: r / 255, g: g / 255, b: b / 255 })
 
 const sticky = await figma.getNodeByIdAsync('123:456')
-if (sticky && sticky.type === 'STICKY') {
-  console.log('Before:', JSON.stringify(sticky.fills))
-  sticky.fills = [{ type: 'SOLID', color: h(0xff, 0xe2, 0x99) }] // Yellow #FFE299
-  console.log('After:', JSON.stringify(sticky.fills))
+if (!sticky || sticky.type !== 'STICKY') {
+  throw new Error('Expected a STICKY node at 123:456')
 }
-figma.closePlugin()
+
+sticky.fills = [{ type: 'SOLID', color: h(0xff, 0xe2, 0x99) }] // Yellow #FFE299
+
+return { mutatedNodeIds: [sticky.id] }
 ```
 
 ## Sizing
@@ -115,22 +117,22 @@ await figma.loadFontAsync(sticky.text.fontName)
 sticky.text.characters = 'Wide sticky'
 sticky.isWideWidth = true
 
-console.log('Size:', sticky.width, 'x', sticky.height)
 // Square: 240 x 240 (or taller if text overflows)
 // Wide:   416 x 240 (or taller if text overflows)
-figma.closePlugin()
+return { createdNodeIds: [sticky.id] }
 ```
 
 ### Toggling Size on an Existing Sticky
 
 ```javascript
 const sticky = await figma.getNodeByIdAsync('123:456')
-if (sticky && sticky.type === 'STICKY') {
-  console.log('Before:', sticky.width, 'x', sticky.height, 'wide:', sticky.isWideWidth)
-  sticky.isWideWidth = !sticky.isWideWidth
-  console.log('After:', sticky.width, 'x', sticky.height, 'wide:', sticky.isWideWidth)
+if (!sticky || sticky.type !== 'STICKY') {
+  throw new Error('Expected a STICKY node at 123:456')
 }
-figma.closePlugin()
+
+sticky.isWideWidth = !sticky.isWideWidth
+
+return { mutatedNodeIds: [sticky.id] }
 ```
 
 ## Layout & Spacing (REQUIRED for batch creation)
@@ -157,12 +159,11 @@ await figma.loadFontAsync(sticky.text.fontName)
 sticky.text.characters = 'Team feedback'
 
 // The author is automatically set to the current user on creation
-console.log('Author:', sticky.authorName)
 
 // Hide or show the author label
 sticky.authorVisible = false
 
-figma.closePlugin()
+return { createdNodeIds: [sticky.id] }
 ```
 
 ## Batch Creation
@@ -203,7 +204,7 @@ for (const sticky of stickies) {
   curX += sticky.width + spacing
 }
 
-figma.closePlugin()
+return { createdNodeIds: stickies.map((sticky) => sticky.id) }
 ```
 
 ### Grid of Stickies
@@ -249,19 +250,21 @@ for (let r = 0; r < rowGroups.length; r++) {
   curY += rowHeights[r] + spacing
 }
 
-figma.closePlugin()
+return { createdNodeIds: stickies.map((sticky) => sticky.id) }
 ```
 
 ## Cloning Stickies
 
 ```javascript
 const original = await figma.getNodeByIdAsync('123:456')
-if (original && original.type === 'STICKY') {
-  const clone = original.clone()
-  clone.x = original.x + original.width + 64
-  console.log('Cloned sticky:', clone.id)
+if (!original || original.type !== 'STICKY') {
+  throw new Error('Expected a STICKY node at 123:456')
 }
-figma.closePlugin()
+
+const clone = original.clone()
+clone.x = original.x + original.width + 64
+
+return { createdNodeIds: [clone.id] }
 ```
 
 ### Replacing a node with a sticky
@@ -288,8 +291,8 @@ Please see [position-figjam-nodes](position-figjam-nodes.md) - "Positioning Node
 
 ## Key Points
 
-- **Always wrap code in an async IIFE:** `(async () => { ... })();`
-- **Always call `figma.closePlugin()`** at the end of every code path.
+- **Use top-level `await` and `return`.** `use_figma` supplies the async context; do not wrap the script in an async IIFE or call `figma.closePlugin()`.
+- **Return created or mutated node IDs.** `console.log()` output is not returned to the agent.
 - **Follow the [canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids)** for `sticky.text.characters` — load `sticky.text.fontName` (FigJam sticky default is `Inter Medium`, not Inter Regular), `await`, mutate, return IDs.
 - **Use node IDs** from the user message, not `figma.currentPage.selection`.
-- **Verify changes** by logging before/after values and exporting images when supported.
+- **Verify changes** by returning relevant values with the affected node IDs; use a screenshot when visual verification is needed.

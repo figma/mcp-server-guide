@@ -15,8 +15,7 @@ const shape = figma.createShapeWithText()
 await figma.loadFontAsync(shape.text.fontName)
 shape.text.characters = 'Step 1'
 
-console.log('Created shape:', shape.id, shape.shapeType, shape.text.characters)
-figma.closePlugin()
+return { createdNodeIds: [shape.id] }
 ```
 
 ## Shape Types
@@ -54,7 +53,7 @@ for (const type of types) {
   s.text.characters = type
   shapes.push(s)
 }
-figma.closePlugin()
+return { createdNodeIds: shapes.map((shape) => shape.id) }
 ```
 
 ## Setting Text
@@ -68,20 +67,22 @@ const shape = figma.createShapeWithText()
 await figma.loadFontAsync(shape.text.fontName)
 shape.text.characters = 'Decision?'
 
-figma.closePlugin()
+return { createdNodeIds: [shape.id] }
 ```
 
 To modify text on an existing shape:
 
 ```javascript
 const shape = await figma.getNodeByIdAsync('123:456')
-if (shape && shape.type === 'SHAPE_WITH_TEXT') {
-  await figma.loadFontAsync(shape.text.fontName)
-  console.log('Before:', shape.text.characters)
-  shape.text.characters = 'Updated label'
-  console.log('After:', shape.text.characters)
+if (!shape || shape.type !== 'SHAPE_WITH_TEXT') {
+  throw new Error('Expected a SHAPE_WITH_TEXT node at 123:456')
 }
-figma.closePlugin()
+
+await figma.loadFontAsync(shape.text.fontName)
+
+shape.text.characters = 'Updated label'
+
+return { mutatedNodeIds: [shape.id] }
 ```
 
 ## Color Presets
@@ -175,21 +176,23 @@ await figma.loadFontAsync(shape.text.fontName)
 shape.text.characters = 'Start'
 applyColorPreset(shape, SHAPE_COLOR_PRESETS.lightGreen)
 
-figma.closePlugin()
+return { createdNodeIds: [shape.id] }
 ```
 
 ### Changing Color on an Existing Shape
 
 ```javascript
 const shape = await figma.getNodeByIdAsync('123:456')
-if (shape && shape.type === 'SHAPE_WITH_TEXT') {
-  await figma.loadFontAsync(shape.text.fontName)
-  const preset = SHAPE_COLOR_PRESETS.lightBlue
-  shape.fills = [{ type: 'SOLID', color: preset.fill }]
-  shape.strokes = [{ type: 'SOLID', color: preset.stroke }]
-  shape.text.fills = [{ type: 'SOLID', color: preset.text }]
+if (!shape || shape.type !== 'SHAPE_WITH_TEXT') {
+  throw new Error('Expected a SHAPE_WITH_TEXT node at 123:456')
 }
-figma.closePlugin()
+
+await figma.loadFontAsync(shape.text.fontName)
+const preset = SHAPE_COLOR_PRESETS.lightBlue
+shape.fills = [{ type: 'SOLID', color: preset.fill }]
+shape.strokes = [{ type: 'SOLID', color: preset.stroke }]
+shape.text.fills = [{ type: 'SOLID', color: preset.text }]
+return { mutatedNodeIds: [shape.id] }
 ```
 
 ## Resizing
@@ -268,10 +271,12 @@ The `rotation` property sets degrees from -180 to 180, rotating around the top-l
 
 ```javascript
 const shape = await figma.getNodeByIdAsync('123:456')
-if (shape && shape.type === 'SHAPE_WITH_TEXT') {
-  shape.rotation = 45
+if (!shape || shape.type !== 'SHAPE_WITH_TEXT') {
+  throw new Error('Expected a SHAPE_WITH_TEXT node at 123:456')
 }
-figma.closePlugin()
+
+shape.rotation = 45
+return { mutatedNodeIds: [shape.id] }
 ```
 
 ## Opacity and Blend Mode
@@ -282,9 +287,8 @@ await figma.loadFontAsync(shape.text.fontName)
 shape.text.characters = 'Semi-transparent'
 
 shape.opacity = 0.5
-console.log('Opacity:', shape.opacity)
 
-figma.closePlugin()
+return { createdNodeIds: [shape.id] }
 ```
 
 ## Batch Creation: Row of Different Shapes
@@ -320,9 +324,11 @@ let curX = 0
 const probe = figma.createShapeWithText()
 await figma.loadFontAsync(probe.text.fontName)
 probe.remove()
+const createdNodeIds = []
 for (let i = 0; i < items.length; i++) {
   const size = sizes[i]
   const shape = figma.createShapeWithText()
+  createdNodeIds.push(shape.id)
   shape.shapeType = items[i].type
   shape.text.characters = items[i].label
   shape.resize(size.w, size.h)
@@ -335,25 +341,27 @@ for (let i = 0; i < items.length; i++) {
 }
 measurer.remove()
 
-figma.closePlugin()
+return { createdNodeIds }
 ```
 
 ## Cloning Shapes
 
 ```javascript
 const original = await figma.getNodeByIdAsync('123:456')
-if (original && original.type === 'SHAPE_WITH_TEXT') {
-  const clone = original.clone()
-  clone.x = original.x + original.width + 40
-  console.log('Cloned shape:', clone.id, clone.shapeType)
+if (!original || original.type !== 'SHAPE_WITH_TEXT') {
+  throw new Error('Expected a SHAPE_WITH_TEXT node at 123:456')
 }
-figma.closePlugin()
+
+const clone = original.clone()
+clone.x = original.x + original.width + 40
+
+return { createdNodeIds: [clone.id] }
 ```
 
 ## Key Points
 
-- **Always wrap code in an async IIFE:** `(async () => { ... })();`
-- **Always call `figma.closePlugin()`** at the end of every code path.
+- **Use top-level `await` and `return`.** `use_figma` supplies the async context; do not wrap the script in an async IIFE or call `figma.closePlugin()`.
+- **Return created or mutated node IDs.** `console.log()` output is not returned to the agent.
 - **Follow the [canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids)** for `shape.text.characters` — always load `shape.text.fontName` (ShapeWithText defaults to `Inter Medium`, not Regular); never hardcode the family/style.
 - **Connector text needs explicit font setup.** Unlike shapes, a ConnectorNode's `text.fontName` is invalid by default. To label a connector, first set `connector.text.fontName = { family: 'Inter', style: 'Medium' }` (font must already be loaded), then set `connector.text.characters`. Never call `figma.loadFontAsync(connector.text.fontName)` — it will fail.
 - **Put ALL text content in `shape.text.characters`** — do not split into a short label and a separate description/metadata field. The shape should display the full text the user expects to see, and `fitShapeToText` will size it accordingly.
@@ -363,4 +371,4 @@ figma.closePlugin()
 - **Do not rotate** shapes unless the user explicitly asks for rotation.
 - **Use `resize()`** not `resizeWithoutConstraints()` — shapes support `resize()` and `rescale()`.
 - **Use node IDs** from the user message, not `figma.currentPage.selection`.
-- **Verify changes** by logging before/after values and exporting images when supported.
+- **Verify changes** by returning relevant values with the affected node IDs; use a screenshot when visual verification is needed.
