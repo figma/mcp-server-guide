@@ -6686,171 +6686,6 @@ interface VectorLikeMixin {
   handleMirroring: HandleMirroring | PluginAPI['mixed']
 }
 /**
- * @see https://developers.figma.com/docs/plugins/api/node-properties
- */
-interface ReactionMixin {
-  /**
-   * List of [Reactions](https://developers.figma.com/docs/plugins/api/Reaction) on this node, which includes both the method of interaction with this node in a prototype, and the behavior of that interaction. For help on how to change this value, see [Editing Properties](https://developers.figma.com/docs/plugins/editing-properties).
-   *
-   * If the manifest contains`"documentAccess": "dynamic-page"`, this property is read-only. Use `setReactionsAsync` to update the value.
-   *
-   * @remarks
-   *
-   * [Prototyping](https://help.figma.com/hc/en-us/articles/360040314193-Guide-to-prototyping-in-Figma) in Figma lets users create connections between nodes that consist of a trigger (click, hover, etc...) and a corresponding list of actions, such as navigating to another frame or setting a variable. The `reactions` property lets you read and modify prototyping reactions on the node.
-   *
-   * ```ts title="Changing the transition duration in a prototyping action"
-   * const node = figma.currentPage.selection[0]
-   * console.log(node.reactions)
-   *
-   * /*
-   * Output:
-   *
-   * [{
-   *   action: {
-   *     type: 'NODE',
-   *     destinationId: '4:1539',
-   *     navigation: 'NAVIGATE',
-   *     transition: {
-   *       type:'SMART_ANIMATE',
-   *       easing: { type: 'EASE_OUT' },
-   *       duration: 0.20000000298023224
-   *     },
-   *     preserveScrollPosition: false
-   *   },
-   *   actions: [{
-   *     type: 'NODE',
-   *     destinationId: '4:1539',
-   *     navigation: 'NAVIGATE',
-   *     transition: {
-   *       type:'SMART_ANIMATE',
-   *       easing: { type: 'EASE_OUT' },
-   *       duration: 0.20000000298023224
-   *     },
-   *     preserveScrollPosition: false
-   *   }],
-   *   trigger: { type: 'ON_CLICK' }
-   * }]
-   * *\/
-   *
-   * // See clone() implementation from the Editing Properties page
-   * const newReactions = clone(node.reactions)
-   * // highlight-start
-   * newReactions[0].actions[0].transition.duration = 0.5
-   * // highlight-end
-   * await node.setReactionsAsync(newReactions)
-   * ```
-   *
-   * It is also possible to add Advanced Prototyping action types through the Plugin API: [Set Variable](https://help.figma.com/hc/en-us/articles/14506587589399-Use-variables-in-prototypes) and [Conditional](https://help.figma.com/hc/en-us/articles/15253220891799-Multiple-actions-and-conditionals).
-   * Moreover, Reactions now include the ability to execute multiple actions by updating the `actions` field on a `Reaction`.
-   *
-   * ```ts title="Create a button with a Reaction object that updates the visibility of another Frame."
-   * (async () => {
-   *   // Create collection with "show" variable inside
-   *   const collection = figma.variables.createVariableCollection('prototyping')
-   *   const modeId = collection.modes[0].modeId
-   *   const showVariable = figma.variables.createVariable(
-   *     'show',
-   *     collection,
-   *     'BOOLEAN'
-   *   )
-   *
-   *   // Initialize "show" variable to true
-   *   showVariable.setValueForMode(modeId, true)
-   *
-   *   const parentFrame = figma.createFrame()
-   *   parentFrame.resize(350, 200)
-   *
-   *   // Green "Click me" button
-   *   const toggleButton = figma.createFrame()
-   *   parentFrame.appendChild(toggleButton)
-   *   toggleButton.x = 50
-   *   toggleButton.y = 50
-   *   toggleButton.layoutMode = 'HORIZONTAL'
-   *   toggleButton.layoutSizingHorizontal = 'HUG'
-   *   toggleButton.layoutSizingVertical = 'HUG'
-   *   toggleButton.fills = [{ type: 'SOLID', color: { r: 0, g: 1, b: 0 } }]
-   *   const text = figma.createText()
-   *   await figma.loadFontAsync(text.fontName)
-   *   text.characters = 'Click me'
-   *   toggleButton.appendChild(text)
-   *
-   *   // Red square
-   *   const frame = figma.createFrame()
-   *   parentFrame.appendChild(frame)
-   *   frame.x = 200
-   *   frame.y = 50
-   *   frame.fills = [{ type: 'SOLID', color: { r: 1, g: 0, b: 0 } }]
-   *
-   *   // The "show" variable will now control the visibility of the frame
-   *   frame.setBoundVariable('visible', showVariable)
-   *
-   *   await toggleButton.setReactionsAsync([
-   *   {
-   *     trigger: { type: 'ON_CLICK' },
-   *     actions: [
-   *     {
-   *       type: 'CONDITIONAL',
-   *       conditionalBlocks: [
-   *       {
-   *         condition: { // Conditional: if "show" variable == true
-   *           type: 'EXPRESSION',
-   *           resolvedType: 'BOOLEAN',
-   *           value: {
-   *             expressionArguments: [
-   *               {
-   *                 type: 'VARIABLE_ALIAS',
-   *                 resolvedType: 'BOOLEAN',
-   *                 value: {
-   *                   type: 'VARIABLE_ALIAS',
-   *                   id: showVariable.id
-   *                 }
-   *               },
-   *               {
-   *                 type: 'BOOLEAN',
-   *                 resolvedType: 'BOOLEAN',
-   *                 value: true
-   *               }
-   *             ],
-   *             expressionFunction: 'EQUALS'
-   *           }
-   *         },
-   *         actions: [ // then set "show" variable to false
-   *           {
-   *             type: 'SET_VARIABLE',
-   *             variableId: showVariable.id,
-   *             variableValue: {
-   *               resolvedType: 'BOOLEAN',
-   *                type: 'BOOLEAN',
-   *                value: false
-   *             }
-   *           }
-   *         ]
-   *       },
-   *       {
-   *         actions: [ // else set "show" variable to true
-   *           {
-   *             type: 'SET_VARIABLE',
-   *             variableId: showVariable.id,
-   *             variableValue: {
-   *               resolvedType: 'BOOLEAN',
-   *               type: 'BOOLEAN',
-   *               value: true
-   *             }
-   *           }
-   *         ]
-   *       }]
-   *     }]
-   *   }])
-   * })()
-   * ```
-   */
-  reactions: ReadonlyArray<Reaction>
-  /**
-   * Updates the reactions on this node. See {@link ReactionMixin.reactions} for a usage example.
-   */
-  setReactionsAsync(reactions: Array<Reaction>): Promise<void>
-}
-/**
  * @see https://developers.figma.com/docs/plugins/api/DocumentationLink
  */
 interface DocumentationLink {
@@ -6917,7 +6752,7 @@ interface DefaultShapeMixin
   extends
     BaseNodeMixin,
     SceneNodeMixin,
-    ReactionMixin,
+    InteractivityMixin,
     BlendMixin,
     GeometryMixin,
     LayoutMixin,
@@ -6982,7 +6817,7 @@ interface BaseFrameMixin
 /**
  * @see https://developers.figma.com/docs/plugins/api/node-properties
  */
-interface DefaultFrameMixin extends BaseFrameMixin, FramePrototypingMixin, ReactionMixin {}
+interface DefaultFrameMixin extends BaseFrameMixin, FramePrototypingMixin, InteractivityMixin {}
 
 interface OpaqueNodeMixin
   extends BaseNodeMixin, SceneNodeMixin, ExportMixin, DimensionAndPositionMixin {}
@@ -8332,7 +8167,7 @@ interface GroupNode
   extends
     BaseNodeMixin,
     SceneNodeMixin,
-    ReactionMixin,
+    InteractivityMixin,
     ChildrenMixin,
     ContainerMixin,
     BlendMixin,
@@ -8355,7 +8190,7 @@ interface TransformGroupNode
   extends
     BaseNodeMixin,
     SceneNodeMixin,
-    ReactionMixin,
+    InteractivityMixin,
     ChildrenMixin,
     ContainerMixin,
     BlendMixin,
@@ -11259,5 +11094,520 @@ interface FigQueryResult {
   filter(fn: (node: SceneNode, index: number) => boolean): FigQueryResult
 }
 
+/**
+ * A classic prototyping interaction on a node.
+ */
+interface Interaction {
+  readonly id: string
+  readonly trigger: InteractionTrigger
+  readonly actions: ReadonlyArray<InteractionAction>
+}
+
+/**
+ * Options for creating a classic prototyping interaction.
+ * Must include at least one action.
+ */
+interface CreateInteractionOptions {
+  readonly trigger: SupportedInteractionTrigger
+  readonly actions: readonly [SupportedInteractionAction, ...SupportedInteractionAction[]]
+}
+
+/**
+ * Options for updating an interaction's trigger.
+ */
+interface UpdateInteractionOptions {
+  readonly interactionId: string
+  readonly trigger: SupportedInteractionTrigger
+}
+
+/**
+ * Options for inserting an action at an index from zero through the current action count.
+ */
+interface InsertActionOptions {
+  readonly interactionId: string
+  readonly index: number
+  readonly action: SupportedInteractionAction
+}
+
+/**
+ * Options for updating one action without changing its type.
+ */
+interface UpdateActionOptions {
+  readonly interactionId: string
+  readonly index: number
+  readonly patch: InteractionActionPatch
+}
+
+/**
+ * Options for replacing one action with a supported action.
+ */
+interface ReplaceActionOptions {
+  readonly interactionId: string
+  readonly index: number
+  readonly action: SupportedInteractionAction
+}
+
+/**
+ * Options for removing one action.
+ */
+interface RemoveActionOptions {
+  readonly interactionId: string
+  readonly index: number
+}
+
+/**
+ * Options for moving one action to another index in the same action array.
+ */
+interface MoveActionOptions {
+  readonly interactionId: string
+  readonly fromIndex: number
+  readonly toIndex: number
+}
+
+/**
+ * Options for removing an interaction.
+ */
+interface RemoveInteractionOptions {
+  readonly interactionId: string
+}
+
+/**
+ * A non-empty patch for a supported interaction action.
+ */
+type InteractionActionPatch =
+  | NavigateToActionPatch
+  | ScrollToActionPatch
+  | ChangeToActionPatch
+  | OpenOverlayActionPatch
+  | SwapOverlayActionPatch
+  | OpenUrlActionPatch
+  | UpdateMediaRuntimeActionPatch
+  | SetVariableActionPatch
+  | SetVariableModeActionPatch
+  | ConditionalActionPatch
+
+/**
+ * Fields that can be patched on an action that targets another node.
+ */
+interface InteractionDestinationActionPatchFields {
+  /** The destination node ID, or `null` to select "None". Omit to keep the current destination. */
+  readonly destinationId?: string | null
+  readonly transition?: InteractionTransition
+  readonly resetScrollPosition?: boolean
+  readonly resetVideoPosition?: boolean
+  readonly resetInteractiveComponents?: boolean
+}
+
+interface NavigateToActionPatch extends InteractionDestinationActionPatchFields {
+  readonly actionType: 'NAVIGATE_TO'
+}
+
+interface ScrollToActionPatch extends InteractionDestinationActionPatchFields {
+  readonly actionType: 'SCROLL_TO'
+}
+
+interface ChangeToActionPatch extends InteractionDestinationActionPatchFields {
+  readonly actionType: 'CHANGE_TO'
+}
+
+interface OpenOverlayActionPatch extends InteractionDestinationActionPatchFields {
+  readonly actionType: 'OPEN_OVERLAY'
+  readonly overlayRelativePosition?: Vector
+}
+
+interface SwapOverlayActionPatch extends InteractionDestinationActionPatchFields {
+  readonly actionType: 'SWAP_OVERLAY'
+}
+
+interface OpenUrlActionPatch {
+  readonly actionType: 'OPEN_URL'
+  readonly url?: string
+  readonly openInNewTab?: boolean
+}
+
+interface UpdateMediaRuntimeActionPatch {
+  readonly actionType: 'UPDATE_MEDIA_RUNTIME'
+  readonly destinationId?: string | null
+  readonly mediaAction?:
+    | 'PLAY'
+    | 'PAUSE'
+    | 'TOGGLE_PLAY_PAUSE'
+    | 'MUTE'
+    | 'UNMUTE'
+    | 'TOGGLE_MUTE_UNMUTE'
+    | 'SKIP_FORWARD'
+    | 'SKIP_BACKWARD'
+    | 'SKIP_TO'
+  /** Seconds. */
+  readonly amountToSkip?: number
+  /** Seconds. */
+  readonly newTimestamp?: number
+}
+
+interface SetVariableActionPatch {
+  readonly actionType: 'SET_VARIABLE'
+  readonly variableId?: string
+  /**
+   * Do not use `TERNARY` in `SET_VARIABLE.variableValue`. Use a `CONDITIONAL` action with
+   * `SET_VARIABLE` actions in its branches.
+   */
+  readonly variableValue?: InteractionVariableData
+}
+
+interface SetVariableModeActionPatch {
+  readonly actionType: 'SET_VARIABLE_MODE'
+  readonly variableCollectionId?: string
+  readonly variableModeId?: string
+}
+
+interface ConditionalActionPatch {
+  readonly actionType: 'CONDITIONAL'
+  readonly conditionalBlocks: ConditionalAction['conditionalBlocks']
+}
+
+/**
+ * A value that this API cannot represent.
+ */
+interface UnsupportedValue {
+  readonly type: 'UNSUPPORTED'
+}
+
+/**
+ * A trigger for an interaction.
+ */
+type InteractionTrigger = SupportedInteractionTrigger | UnsupportedValue
+
+type InteractionTimingValue = number
+
+type InteractionEasingValue = Easing
+
+/**
+ * A trigger supported by this API.
+ */
+type SupportedInteractionTrigger =
+  | {
+      readonly type: 'NONE' | 'ON_CLICK' | 'ON_HOVER' | 'ON_PRESS' | 'ON_DRAG' | 'ON_MEDIA_END'
+    }
+  | {
+      readonly type: 'MOUSE_ENTER' | 'MOUSE_LEAVE' | 'MOUSE_DOWN' | 'MOUSE_UP'
+      /** Seconds. */
+      readonly delay: number
+    }
+  | {
+      readonly type: 'AFTER_DELAY'
+      /** Seconds. */
+      readonly delay: InteractionTimingValue
+    }
+  | {
+      readonly type: 'ON_KEY_DOWN'
+      readonly device: 'KEYBOARD' | 'XBOX_ONE' | 'PS4' | 'SWITCH_PRO' | 'UNKNOWN_CONTROLLER'
+      readonly keyCodes: ReadonlyArray<number>
+    }
+  | {
+      readonly type: 'ON_MEDIA_HIT'
+      /** Seconds. */
+      readonly mediaHitTime: number
+    }
+
+/**
+ * An action for an interaction.
+ */
+type InteractionAction = SupportedInteractionAction | UnsupportedValue
+
+/**
+ * An action supported by this API.
+ */
+type SupportedInteractionAction = SupportedInteractionActionNoConditional | ConditionalAction
+
+/**
+ * An action supported inside a conditional branch.
+ */
+type SupportedInteractionActionNoConditional =
+  | NoneAction
+  | NavigateToAction
+  | ScrollToAction
+  | ChangeToAction
+  | OpenOverlayAction
+  | SwapOverlayAction
+  | GoBackAction
+  | CloseOverlayAction
+  | OpenUrlAction
+  | UpdateMediaRuntimeAction
+  | SetVariableAction
+  | SetVariableModeAction
+
+/**
+ * A transition supported by this API.
+ */
+type InteractionTransition =
+  | {
+      readonly type: 'INSTANT'
+    }
+  | {
+      readonly type: 'DISSOLVE' | 'SMART_ANIMATE' | 'SCROLL_ANIMATE'
+      readonly easing: InteractionEasingValue
+      /** Seconds. */
+      readonly duration: InteractionTimingValue
+    }
+  | {
+      readonly type: 'MOVE_IN' | 'MOVE_OUT' | 'PUSH' | 'SLIDE_IN' | 'SLIDE_OUT'
+      readonly direction: 'LEFT' | 'RIGHT' | 'TOP' | 'BOTTOM'
+      readonly matchLayers: boolean
+      readonly easing: InteractionEasingValue
+      /** Seconds. */
+      readonly duration: InteractionTimingValue
+    }
+
+/**
+ * Does not perform an action.
+ */
+interface NoneAction {
+  readonly type: 'NONE'
+}
+
+/**
+ * Fields shared by actions that target another node.
+ */
+interface InteractionDestinationActionFields {
+  /** The destination node ID, or `null` for the "None" destination. */
+  readonly destinationId: string | null
+  readonly transition: InteractionTransition
+  readonly resetScrollPosition?: boolean
+  readonly resetVideoPosition?: boolean
+  readonly resetInteractiveComponents?: boolean
+}
+
+/**
+ * Navigates to another node.
+ */
+interface NavigateToAction extends InteractionDestinationActionFields {
+  readonly type: 'NAVIGATE_TO'
+}
+
+/**
+ * Scrolls to another node on the current screen.
+ */
+interface ScrollToAction extends InteractionDestinationActionFields {
+  readonly type: 'SCROLL_TO'
+}
+
+/**
+ * Changes an interactive component to another state.
+ */
+interface ChangeToAction extends InteractionDestinationActionFields {
+  readonly type: 'CHANGE_TO'
+}
+
+/**
+ * Opens another node as an overlay.
+ */
+interface OpenOverlayAction extends InteractionDestinationActionFields {
+  readonly type: 'OPEN_OVERLAY'
+  readonly overlayRelativePosition?: Vector
+}
+
+/**
+ * Replaces the current overlay with another node.
+ */
+interface SwapOverlayAction extends InteractionDestinationActionFields {
+  readonly type: 'SWAP_OVERLAY'
+}
+
+/**
+ * Returns to the previous screen.
+ */
+interface GoBackAction {
+  readonly type: 'GO_BACK'
+}
+
+/**
+ * Closes the current overlay.
+ */
+interface CloseOverlayAction {
+  readonly type: 'CLOSE_OVERLAY'
+}
+
+/**
+ * Opens an external URL.
+ */
+interface OpenUrlAction {
+  readonly type: 'OPEN_URL'
+  readonly url: string
+  readonly openInNewTab?: boolean
+}
+
+/**
+ * Updates playback of a video. A `null` destination targets the source video itself.
+ */
+type UpdateMediaRuntimeAction =
+  | {
+      readonly type: 'UPDATE_MEDIA_RUNTIME'
+      readonly destinationId: string | null
+      readonly mediaAction:
+        'PLAY' | 'PAUSE' | 'TOGGLE_PLAY_PAUSE' | 'MUTE' | 'UNMUTE' | 'TOGGLE_MUTE_UNMUTE'
+    }
+  | {
+      readonly type: 'UPDATE_MEDIA_RUNTIME'
+      readonly destinationId: string | null
+      readonly mediaAction: 'SKIP_FORWARD' | 'SKIP_BACKWARD'
+      /** Seconds. */
+      readonly amountToSkip: number
+    }
+  | {
+      readonly type: 'UPDATE_MEDIA_RUNTIME'
+      readonly destinationId: string | null
+      readonly mediaAction: 'SKIP_TO'
+      /** Seconds. */
+      readonly newTimestamp: number
+    }
+
+/**
+ * Sets a variable to a new value when the interaction runs.
+ */
+interface SetVariableAction {
+  readonly type: 'SET_VARIABLE'
+  readonly variableId: string
+  /**
+   * Do not use `TERNARY` in `SET_VARIABLE.variableValue`. Use a `CONDITIONAL` action with
+   * `SET_VARIABLE` actions in its branches.
+   */
+  readonly variableValue: InteractionVariableData
+}
+
+/**
+ * Switches a variable collection to one of its modes when the interaction runs.
+ */
+interface SetVariableModeAction {
+  readonly type: 'SET_VARIABLE_MODE'
+  readonly variableCollectionId: string
+  readonly variableModeId: string
+}
+
+/**
+ * Runs one branch based on a Boolean condition.
+ */
+interface ConditionalAction {
+  readonly type: 'CONDITIONAL'
+  readonly conditionalBlocks: readonly [
+    InteractionConditionalIfBlock,
+    InteractionConditionalElseBlock,
+  ]
+}
+
+interface InteractionConditionalIfBlock {
+  /**
+   * A Boolean condition using Boolean, number, or string operands with comparisons,
+   * arithmetic, AND/OR/NOT, or variable-mode lookup.
+   */
+  readonly condition: InteractionVariableData
+  readonly actions: readonly [
+    SupportedInteractionActionNoConditional,
+    ...SupportedInteractionActionNoConditional[],
+  ]
+}
+
+interface InteractionConditionalElseBlock {
+  readonly actions: readonly [
+    SupportedInteractionActionNoConditional,
+    ...SupportedInteractionActionNoConditional[],
+  ]
+}
+
+type InteractionVariableDataType =
+  'BOOLEAN' | 'COLOR' | 'EASING' | 'EXPRESSION' | 'FLOAT' | 'STRING' | 'TIMING' | 'VARIABLE_ALIAS'
+
+type InteractionVariableResolvedDataType =
+  'BOOLEAN' | 'COLOR' | 'EASING' | 'FLOAT' | 'STRING' | 'TIMING'
+
+interface InteractionVariableAlias {
+  readonly type: 'VARIABLE_ALIAS'
+  readonly id: string
+}
+
+type InteractionExpressionFunction =
+  | 'ADDITION'
+  | 'SUBTRACTION'
+  | 'MULTIPLICATION'
+  | 'DIVISION'
+  | 'EQUALS'
+  | 'NOT_EQUAL'
+  | 'LESS_THAN'
+  | 'LESS_THAN_OR_EQUAL'
+  | 'GREATER_THAN'
+  | 'GREATER_THAN_OR_EQUAL'
+  | 'AND'
+  | 'OR'
+  | 'NOT'
+  | 'STRINGIFY'
+  | 'TERNARY'
+  | 'VAR_MODE_LOOKUP'
+  | 'NEGATE'
+  | 'IS_TRUTHY'
+
+interface InteractionVariableExpression {
+  readonly expressionFunction: InteractionExpressionFunction
+  readonly expressionArguments: ReadonlyArray<InteractionVariableData>
+}
+
+type InteractionVariableValue =
+  | boolean
+  | string
+  | number
+  | RGB
+  | RGBA
+  | MotionEasing
+  | InteractionVariableAlias
+  | InteractionVariableExpression
+
+interface InteractionVariableData {
+  readonly type: InteractionVariableDataType
+  readonly resolvedType: InteractionVariableResolvedDataType
+  readonly value: InteractionVariableValue
+}
+
+/**
+ * Methods for reading and editing classic prototyping interactions.
+ * @see https://developers.figma.com/docs/plugins/api/node-properties/
+ */
+interface InteractivityMixin {
+  /**
+   * Returns this node's effective interactions as a deeply frozen array.
+   * Unsupported triggers and actions are represented by `{ type: 'UNSUPPORTED' }`.
+   */
+  getInteractionsAsync(): Promise<ReadonlyArray<Interaction>>
+  /**
+   * Creates an interaction on this node and returns a deeply frozen snapshot of it.
+   */
+  createInteractionAsync(options: CreateInteractionOptions): Promise<Interaction>
+  /**
+   * Replaces an interaction's trigger without changing its ID or actions.
+   */
+  updateInteractionAsync(options: UpdateInteractionOptions): Promise<Interaction>
+  /**
+   * Inserts a supported action at the requested array index.
+   */
+  insertActionAsync(options: InsertActionOptions): Promise<void>
+  /**
+   * Patches supported fields on an action without changing its type.
+   */
+  updateActionAsync(options: UpdateActionOptions): Promise<InteractionAction>
+  /**
+   * Replaces an action with a supported action and returns a deeply frozen snapshot of it.
+   */
+  replaceActionAsync(options: ReplaceActionOptions): Promise<InteractionAction>
+  /**
+   * Removes an action if the interaction contains another action.
+   */
+  removeActionAsync(options: RemoveActionOptions): Promise<void>
+  /**
+   * Moves an action to another index in the same action array.
+   */
+  moveActionAsync(options: MoveActionOptions): Promise<void>
+  /**
+   * Removes an interaction if its trigger and actions are supported.
+   */
+  removeInteractionAsync(options: RemoveInteractionOptions): Promise<void>
+}
+
 // prettier-ignore
-export { PluginAPI, VariablesAPI, LibraryVariableCollection, LibraryVariable, AnnotationsAPI, BuzzTextField, BuzzMediaField, TeamLibraryAPI, MotionAPI, UtilAPI, ViewportAPI, SuggestionResults, ParametersAPI, NodeChangeProperty, Transform, Vector, Rect, RGB, RGBA, FontName, FontVariationSettings, FontNameInput, TextCase, TextDecoration, TextDecorationStyle, FontStyle, TextDecorationOffset, TextDecorationThickness, TextDecorationColor, OpenTypeFeature, ArcData, DropShadowEffect, InnerShadowEffect, BlurEffectBase, BlurEffectNormal, BlurEffectProgressive, BlurEffect, NoiseEffectBase, NoiseEffectMonotone, NoiseEffectDuotone, NoiseEffectMultitone, NoiseEffect, TextureEffect, GlassEffect, ShaderEffect, Effect, ConstraintType, Constraints, ColorStop, ImageFilters, SolidPaint, GradientPaint, ImagePaint, VideoPaint, PatternPaint, ShaderPaint, Paint, ShaderPropertyValue, ShaderPropertyDefinition, Shader, Guide, RowsColsLayoutGrid, GridLayoutGrid, LayoutGrid, ExportSettingsConstraints, ExportSettingsImage, ExportSettingsSVGBase, ExportSettingsSVG, ExportSettingsSVGString, ExportSettingsPDF, ExportSettingsREST, ExportSettings, WindingRule, VectorVertex, VectorSegment, VectorRegion, VectorNetwork, VectorPath, VectorPaths, LetterSpacing, LineHeight, LeadingTrim, TextWrapStyle, HyperlinkTarget, TextListOptions, BlendMode, MaskType, Font, TextStyleOverrideType, StyledTextSegment, TextPathStartData, Reaction, VariableDataType, ExpressionFunction, Expression, VariableValueWithExpression, VariableData, ConditionalBlock, Action, SimpleTransition, DirectionalTransition, Transition, Trigger, Navigation, Easing, EasingFunctionBezier, EasingFunctionSpring, MotionEasing, PhysicalSpring, NormalizedSpring, AnimationStylePropValue, AvailableAnimationStylePropValue, BaseAnimationStyle, AvailableAnimationStyle, FigmaAnimationStyleConfiguration, CustomAnimationStyleConfiguration, AnimationStyleConfiguration, AppliedFigmaAnimationStyle, AppliedCustomAnimationStyle, AppliedAnimationStyle, AnimationEntry, KeyframeValue, ManualKeyframeInput, ManualKeyframeTrackInput, ManualKeyframe, ManualKeyframeBinding, ManualKeyframeTrack, KeyframeBinding, KeyframePropertyFieldName, EffectKeyframeFieldName, KeyframeField, ComponentPropKeyframeTracks, ComponentPropKeyframeBindings, PaintManualKeyframeTrack, PaintKeyframeBinding, EffectManualKeyframeTracks, EffectKeyframeBindings, ManualKeyframeTracks, Animations, Timeline, OverflowDirection, OverlayPositionType, OverlayBackground, OverlayBackgroundInteraction, PublishStatus, ConnectorEndpointPosition, ConnectorEndpointPositionAndEndpointNodeId, ConnectorEndpointEndpointNodeIdAndMagnet, ConnectorEndpoint, ConnectorStrokeCap, BaseNodeMixin, PluginDataMixin, SceneNodeMixin, MotionNodeMixin, VariableBindableNodeField, VariableBindableTextField, VariableBindablePaintField, VariableBindablePaintStyleField, VariableBindableColorStopField, VariableBindableEffectField, VariableBindableEffectStyleField, VariableBindableLayoutGridField, VariableBindableGridStyleField, VariableBindableComponentPropertyField, VariableBindableComponentPropertyDefinitionField, StickableMixin, ChildrenMixin, ConstraintMixin, DimensionAndPositionMixin, LayoutMixin, AspectRatioLockMixin, BlendMixin, ContainerMixin, StrokeCap, StrokeJoin, HandleMirroring, AutoLayoutMixin, GridTrackSize, GridTrackReorderOptions, GridTrackReorderEntry, GridLayoutMixin, AutoLayoutChildrenMixin, GridChildrenMixin, InferredAutoLayoutResult, DetachedInfo, MinimalStrokesMixin, IndividualStrokesMixin, MinimalFillsMixin, VariableWidthPoint, PresetVariableWidthStrokeProperties, CustomVariableWidthStrokeProperties, VariableWidthStrokeProperties, ComplexStrokeProperties, ScatterBrushProperties, StretchBrushProperties, BrushStrokeProperties, DynamicStrokeProperties, GeometryMixin, ComplexStrokesMixin, CornerMixin, RectangleCornerMixin, ExportMixin, FramePrototypingMixin, VectorLikeMixin, ReactionMixin, DocumentationLink, PublishableMixin, DefaultShapeMixin, BaseFrameMixin, DefaultFrameMixin, OpaqueNodeMixin, MinimalBlendMixin, Annotation, AnnotationProperty, AnnotationPropertyType, AnnotationsMixin, Measurement, MeasurementSide, MeasurementOffset, MeasurementsMixin, ComponentPropertiesMixin, BaseNonResizableTextMixin, NonResizableTextMixin, NonResizableTextPathMixin, TextSublayerNode, DocumentNode, ExplicitVariableModesMixin, PageNode, FrameNode, GroupNode, TransformGroupNode, SliceNode, RectangleNode, LineNode, EllipseNode, PolygonNode, StarNode, VectorNode, TextNode, TextPathNode, ComponentPropertyType, InstanceSwapPreferredValue, SlotSettings, ComponentPropertyOptions, ComponentPropertyDefinitions, ComponentSetNode, ComponentNode, ComponentProperties, InstanceNode, SlotNode, BooleanOperationNode, StickyNode, StampNode, TableNode, TableCellNode, HighlightNode, WashiTapeNode, ShapeWithTextNode, CodeBlockNode, LabelSublayerNode, ConnectorNode, VariableResolvedDataType, VariableAlias, VariableValue, VariableScope, CodeSyntaxPlatform, Variable, VariableCollection, ExtendedVariableCollection, AnnotationCategoryColor, AnnotationCategory, WidgetNode, EmbedData, EmbedNode, LinkUnfurlData, LinkUnfurlNode, MediaData, MediaNode, SectionNode, SlideNode, SlideRowNode, SlideGridNode, InteractiveSlideElementNode, SlideTransition, BaseNode, SceneNode, NodeType, StyleType, InheritedStyleField, StyleConsumers, BaseStyleMixin, PaintStyle, TextStyle, EffectStyle, GridStyle, CustomAnimationStyle, BaseStyle, Image, FindAllCriteria, TransformModifier, RepeatModifier, LinearRepeatModifier, RadialRepeatModifier, QueryResult, ScreenshotOptions, NonFunctionWritableProperties, FigCreatorOpts, FigAPI, FigPlanNode, FigPlanStyle, FigPlanPaintStyle, FigPlanTextStyle, FigPlanEffectStyle, FigPlanGridStyle, GradientStop, FigPlanVariable, FigPlanVariableSetOpts, FigPlanColorVar, FigPlanNumVar, FigPlanTimingVar, FigPlanEasingVar, FigPlanBoolVar, FigPlanStringVar, FigPlanVarCollection, FigDoneResult, FigQueryResult }
+export { PluginAPI, VariablesAPI, LibraryVariableCollection, LibraryVariable, AnnotationsAPI, BuzzTextField, BuzzMediaField, TeamLibraryAPI, MotionAPI, UtilAPI, ViewportAPI, SuggestionResults, ParametersAPI, NodeChangeProperty, Transform, Vector, Rect, RGB, RGBA, FontName, FontVariationSettings, FontNameInput, TextCase, TextDecoration, TextDecorationStyle, FontStyle, TextDecorationOffset, TextDecorationThickness, TextDecorationColor, OpenTypeFeature, ArcData, DropShadowEffect, InnerShadowEffect, BlurEffectBase, BlurEffectNormal, BlurEffectProgressive, BlurEffect, NoiseEffectBase, NoiseEffectMonotone, NoiseEffectDuotone, NoiseEffectMultitone, NoiseEffect, TextureEffect, GlassEffect, ShaderEffect, Effect, ConstraintType, Constraints, ColorStop, ImageFilters, SolidPaint, GradientPaint, ImagePaint, VideoPaint, PatternPaint, ShaderPaint, Paint, ShaderPropertyValue, ShaderPropertyDefinition, Shader, Guide, RowsColsLayoutGrid, GridLayoutGrid, LayoutGrid, ExportSettingsConstraints, ExportSettingsImage, ExportSettingsSVGBase, ExportSettingsSVG, ExportSettingsSVGString, ExportSettingsPDF, ExportSettingsREST, ExportSettings, WindingRule, VectorVertex, VectorSegment, VectorRegion, VectorNetwork, VectorPath, VectorPaths, LetterSpacing, LineHeight, LeadingTrim, TextWrapStyle, HyperlinkTarget, TextListOptions, BlendMode, MaskType, Font, TextStyleOverrideType, StyledTextSegment, TextPathStartData, Reaction, VariableDataType, ExpressionFunction, Expression, VariableValueWithExpression, VariableData, ConditionalBlock, Action, SimpleTransition, DirectionalTransition, Transition, Trigger, Navigation, Easing, EasingFunctionBezier, EasingFunctionSpring, MotionEasing, PhysicalSpring, NormalizedSpring, AnimationStylePropValue, AvailableAnimationStylePropValue, BaseAnimationStyle, AvailableAnimationStyle, FigmaAnimationStyleConfiguration, CustomAnimationStyleConfiguration, AnimationStyleConfiguration, AppliedFigmaAnimationStyle, AppliedCustomAnimationStyle, AppliedAnimationStyle, AnimationEntry, KeyframeValue, ManualKeyframeInput, ManualKeyframeTrackInput, ManualKeyframe, ManualKeyframeBinding, ManualKeyframeTrack, KeyframeBinding, KeyframePropertyFieldName, EffectKeyframeFieldName, KeyframeField, ComponentPropKeyframeTracks, ComponentPropKeyframeBindings, PaintManualKeyframeTrack, PaintKeyframeBinding, EffectManualKeyframeTracks, EffectKeyframeBindings, ManualKeyframeTracks, Animations, Timeline, OverflowDirection, OverlayPositionType, OverlayBackground, OverlayBackgroundInteraction, PublishStatus, ConnectorEndpointPosition, ConnectorEndpointPositionAndEndpointNodeId, ConnectorEndpointEndpointNodeIdAndMagnet, ConnectorEndpoint, ConnectorStrokeCap, BaseNodeMixin, PluginDataMixin, SceneNodeMixin, MotionNodeMixin, VariableBindableNodeField, VariableBindableTextField, VariableBindablePaintField, VariableBindablePaintStyleField, VariableBindableColorStopField, VariableBindableEffectField, VariableBindableEffectStyleField, VariableBindableLayoutGridField, VariableBindableGridStyleField, VariableBindableComponentPropertyField, VariableBindableComponentPropertyDefinitionField, StickableMixin, ChildrenMixin, ConstraintMixin, DimensionAndPositionMixin, LayoutMixin, AspectRatioLockMixin, BlendMixin, ContainerMixin, StrokeCap, StrokeJoin, HandleMirroring, AutoLayoutMixin, GridTrackSize, GridTrackReorderOptions, GridTrackReorderEntry, GridLayoutMixin, AutoLayoutChildrenMixin, GridChildrenMixin, InferredAutoLayoutResult, DetachedInfo, MinimalStrokesMixin, IndividualStrokesMixin, MinimalFillsMixin, VariableWidthPoint, PresetVariableWidthStrokeProperties, CustomVariableWidthStrokeProperties, VariableWidthStrokeProperties, ComplexStrokeProperties, ScatterBrushProperties, StretchBrushProperties, BrushStrokeProperties, DynamicStrokeProperties, GeometryMixin, ComplexStrokesMixin, CornerMixin, RectangleCornerMixin, ExportMixin, FramePrototypingMixin, VectorLikeMixin, DocumentationLink, PublishableMixin, DefaultShapeMixin, BaseFrameMixin, DefaultFrameMixin, OpaqueNodeMixin, MinimalBlendMixin, Annotation, AnnotationProperty, AnnotationPropertyType, AnnotationsMixin, Measurement, MeasurementSide, MeasurementOffset, MeasurementsMixin, ComponentPropertiesMixin, BaseNonResizableTextMixin, NonResizableTextMixin, NonResizableTextPathMixin, TextSublayerNode, DocumentNode, ExplicitVariableModesMixin, PageNode, FrameNode, GroupNode, TransformGroupNode, SliceNode, RectangleNode, LineNode, EllipseNode, PolygonNode, StarNode, VectorNode, TextNode, TextPathNode, ComponentPropertyType, InstanceSwapPreferredValue, SlotSettings, ComponentPropertyOptions, ComponentPropertyDefinitions, ComponentSetNode, ComponentNode, ComponentProperties, InstanceNode, SlotNode, BooleanOperationNode, StickyNode, StampNode, TableNode, TableCellNode, HighlightNode, WashiTapeNode, ShapeWithTextNode, CodeBlockNode, LabelSublayerNode, ConnectorNode, VariableResolvedDataType, VariableAlias, VariableValue, VariableScope, CodeSyntaxPlatform, Variable, VariableCollection, ExtendedVariableCollection, AnnotationCategoryColor, AnnotationCategory, WidgetNode, EmbedData, EmbedNode, LinkUnfurlData, LinkUnfurlNode, MediaData, MediaNode, SectionNode, SlideNode, SlideRowNode, SlideGridNode, InteractiveSlideElementNode, SlideTransition, BaseNode, SceneNode, NodeType, StyleType, InheritedStyleField, StyleConsumers, BaseStyleMixin, PaintStyle, TextStyle, EffectStyle, GridStyle, CustomAnimationStyle, BaseStyle, Image, FindAllCriteria, TransformModifier, RepeatModifier, LinearRepeatModifier, RadialRepeatModifier, QueryResult, ScreenshotOptions, NonFunctionWritableProperties, FigCreatorOpts, FigAPI, FigPlanNode, FigPlanStyle, FigPlanPaintStyle, FigPlanTextStyle, FigPlanEffectStyle, FigPlanGridStyle, GradientStop, FigPlanVariable, FigPlanVariableSetOpts, FigPlanColorVar, FigPlanNumVar, FigPlanTimingVar, FigPlanEasingVar, FigPlanBoolVar, FigPlanStringVar, FigPlanVarCollection, FigDoneResult, FigQueryResult, Interaction, CreateInteractionOptions, UpdateInteractionOptions, InsertActionOptions, UpdateActionOptions, ReplaceActionOptions, RemoveActionOptions, MoveActionOptions, RemoveInteractionOptions, InteractionActionPatch, InteractionDestinationActionPatchFields, NavigateToActionPatch, ScrollToActionPatch, ChangeToActionPatch, OpenOverlayActionPatch, SwapOverlayActionPatch, OpenUrlActionPatch, UpdateMediaRuntimeActionPatch, SetVariableActionPatch, SetVariableModeActionPatch, ConditionalActionPatch, UnsupportedValue, InteractionTrigger, InteractionTimingValue, InteractionEasingValue, SupportedInteractionTrigger, InteractionAction, SupportedInteractionAction, SupportedInteractionActionNoConditional, InteractionTransition, NoneAction, InteractionDestinationActionFields, NavigateToAction, ScrollToAction, ChangeToAction, OpenOverlayAction, SwapOverlayAction, GoBackAction, CloseOverlayAction, OpenUrlAction, UpdateMediaRuntimeAction, SetVariableAction, SetVariableModeAction, ConditionalAction, InteractionConditionalIfBlock, InteractionConditionalElseBlock, InteractionVariableDataType, InteractionVariableResolvedDataType, InteractionVariableAlias, InteractionExpressionFunction, InteractionVariableExpression, InteractionVariableValue, InteractionVariableData, InteractivityMixin }
