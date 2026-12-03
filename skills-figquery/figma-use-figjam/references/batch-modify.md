@@ -23,7 +23,7 @@ const shapes = figma.currentPage.findAllWithCriteria({
 // ❌ SLOWER - findAll with type check
 const textNodesSlow = figma.currentPage.findAll((n) => n.type === 'TEXT')
 
-figma.closePlugin()
+return { textCount: textNodes.length, shapeCount: shapes.length, slowSearchCount: textNodesSlow.length }
 ```
 
 ### 2. Limit Search Scope
@@ -33,14 +33,15 @@ Search within a specific node rather than the entire page.
 ```javascript
 // ✅ FAST - Search within specific frame, using indexed type lookup
 const frame = await figma.getNodeByIdAsync('123:456')
-if (frame && 'findAllWithCriteria' in frame) {
-  const textInFrame = frame.findAllWithCriteria({ types: ['TEXT'] })
+if (!frame || !('findAllWithCriteria' in frame)) {
+  throw new Error('Expected a searchable container at 123:456')
 }
+const textInFrame = frame.findAllWithCriteria({ types: ['TEXT'] })
 
 // ❌ SLOWER - Whole-page predicate scan
 const allText = figma.currentPage.findAll((n) => n.type === 'TEXT')
 
-figma.closePlugin()
+return { scopedTextCount: textInFrame.length, pageTextCount: allText.length }
 ```
 
 ## Batch Modify Pattern
@@ -52,44 +53,34 @@ const page = figma.currentPage
 
 // Find all buttons
 const buttons = page.findAll((n) => n.name.toLowerCase().includes('button'))
-console.log(`Found ${buttons.length} buttons`)
 
 // Modify each one
-let modified = 0
+const mutatedNodeIds = []
 for (const btn of buttons) {
   if ('fills' in btn) {
     btn.fills = [{ type: 'SOLID', color: { r: 0, g: 0.5, b: 1 } }]
-    modified++
+    mutatedNodeIds.push(btn.id)
   }
 }
 
-console.log(`Modified ${modified} buttons`)
-figma.closePlugin()
+return { mutatedNodeIds, matchedCount: buttons.length }
 ```
 
-### With Progress Logging
+### With a Completion Summary
 
-For long operations, log progress so you can track what's happening.
+Return the affected IDs and completed count. Console output is not returned by `use_figma`.
 
 ```javascript
 const nodes = figma.currentPage.findAllWithCriteria({ types: ['TEXT'] })
-console.log(`Processing ${nodes.length} text nodes...`)
 
-let processed = 0
 for (const node of nodes) {
   // Load all fonts (handles mixed fonts via styled segments)
   const segments = node.getStyledTextSegments(['fontName'])
   await Promise.all(segments.map((s) => figma.loadFontAsync(s.fontName)))
   node.fontSize = 16
-
-  processed++
-  if (processed % 50 === 0) {
-    console.log(`Processed ${processed}/${nodes.length}`)
-  }
 }
 
-console.log(`Done! Processed ${processed} nodes`)
-figma.closePlugin()
+return { mutatedNodeIds: nodes.map((node) => node.id), processedCount: nodes.length }
 ```
 
 ## Chunked Processing
@@ -102,23 +93,19 @@ async function processInChunks(nodes, chunkSize, processFn) {
 
   for (let i = 0; i < nodes.length; i += chunkSize) {
     const chunk = nodes.slice(i, i + chunkSize)
-    console.log(
-      `Processing chunk ${Math.floor(i / chunkSize) + 1}/${Math.ceil(nodes.length / chunkSize)}`,
-    )
 
     for (const node of chunk) {
       const result = await processFn(node)
       results.push(result)
     }
   }
-
   return results
 }
 
 // Usage
 const allText = figma.currentPage.findAllWithCriteria({ types: ['TEXT'] })
 
-await processInChunks(allText, 100, async (node) => {
+const mutatedNodeIds = await processInChunks(allText, 100, async (node) => {
   // Load all fonts (handles mixed fonts via styled segments)
   const segments = node.getStyledTextSegments(['fontName'])
   await Promise.all(segments.map((s) => figma.loadFontAsync(s.fontName)))
@@ -126,7 +113,7 @@ await processInChunks(allText, 100, async (node) => {
   return node.id
 })
 
-figma.closePlugin()
+return { mutatedNodeIds }
 ```
 
 ## Collecting Results
@@ -145,12 +132,7 @@ for (const node of textNodes) {
   }
 }
 
-console.log('Font usage:')
-for (const [font, count] of Object.entries(fontUsage).sort((a, b) => b[1] - a[1])) {
-  console.log(`  ${font}: ${count}`)
-}
-
-figma.closePlugin()
+return { fontUsage }
 ```
 
 ### Group by Property
@@ -171,35 +153,40 @@ for (const node of nodes) {
   }
 }
 
-console.log('Nodes by color:', JSON.stringify(byColor, null, 2))
-figma.closePlugin()
+return { byColor }
 ```
 
 ## Safe Batch Updates
 
 ### Check Before Modify
 
+Return all affected IDs and a small sample of fill summaries. Text nodes can have mixed fills, which are represented by a symbol and need an explicit string in the result.
+
 ```javascript
 const nodes = figma.currentPage.findAll((n) => n.name.includes('Button'))
 
+const summarizeFills = (fills) =>
+  fills === figma.mixed ? 'mixed' : { count: fills.length, firstType: fills[0]?.type ?? null }
+const mutatedNodeIds = []
+const skippedNodeIds = []
+const sample = []
 for (const node of nodes) {
-  // Log before state
-  console.log(`${node.name} before:`, 'fills' in node ? JSON.stringify(node.fills) : 'no fills')
-
   // Check if modification is possible
   if (!('fills' in node)) {
-    console.log(`  Skipping ${node.name} - no fills property`)
+    skippedNodeIds.push(node.id)
+
     continue
   }
 
-  // Modify
+  const before = sample.length < 10 ? summarizeFills(node.fills) : null
   node.fills = [{ type: 'SOLID', color: { r: 0, g: 0.5, b: 1 } }]
-
-  // Log after state
-  console.log(`${node.name} after:`, JSON.stringify(node.fills))
+  mutatedNodeIds.push(node.id)
+  if (before !== null) {
+    sample.push({ id: node.id, before, after: summarizeFills(node.fills) })
+  }
 }
 
-figma.closePlugin()
+return { mutatedNodeIds, skippedNodeIds, sample }
 ```
 
 ## Common Patterns: Renaming Layers
@@ -208,15 +195,12 @@ figma.closePlugin()
 
 ```javascript
 const nodes = figma.currentPage.findAll((n) => n.name.includes('Button'))
-console.log(`Found ${nodes.length} nodes to rename`)
 
 for (const node of nodes) {
-  const oldName = node.name
   node.name = node.name.replace('Button', 'Btn')
-  console.log(`  "${oldName}" → "${node.name}"`)
 }
 
-figma.closePlugin()
+return { mutatedNodeIds: nodes.map((node) => node.id) }
 ```
 
 ### Auto-Numbering Children
@@ -224,14 +208,15 @@ figma.closePlugin()
 ```javascript
 const frame = await figma.getNodeByIdAsync('123:456')
 
-if ('children' in frame) {
-  for (let i = 0; i < frame.children.length; i++) {
-    frame.children[i].name = `Item ${i + 1}`
-  }
-  console.log(`Numbered ${frame.children.length} children`)
+if (!frame || !('children' in frame)) {
+  throw new Error('Expected a node with children at 123:456')
 }
 
-figma.closePlugin()
+for (let i = 0; i < frame.children.length; i++) {
+  frame.children[i].name = `Item ${i + 1}`
+}
+
+return { mutatedNodeIds: frame.children.map((node) => node.id) }
 ```
 
 ### Content-Based Naming (Name from Text Content)
@@ -239,18 +224,17 @@ figma.closePlugin()
 ```javascript
 const frames = figma.currentPage.findAllWithCriteria({ types: ['FRAME'] })
 
-let renamed = 0
+const mutatedNodeIds = []
 for (const frame of frames) {
   // Use the type-indexed criteria for type-based searches; take the first match.
   const heading = frame.findAllWithCriteria({ types: ['TEXT'] })[0]
   if (heading) {
     frame.name = heading.characters.slice(0, 40)
-    renamed++
+    mutatedNodeIds.push(frame.id)
   }
 }
 
-console.log(`Renamed ${renamed} frames from heading text`)
-figma.closePlugin()
+return { mutatedNodeIds }
 ```
 
 ### Strip Auto-Generated Names
@@ -258,13 +242,12 @@ figma.closePlugin()
 ```javascript
 const autoNamePattern = /^(Frame|Rectangle|Ellipse|Group|Vector|Line|Polygon|Star)\s+\d+$/
 const nodes = figma.currentPage.findAll((n) => autoNamePattern.test(n.name))
-console.log(`Found ${nodes.length} auto-named nodes`)
 
 for (const node of nodes) {
   node.name = node.type.toLowerCase()
 }
 
-figma.closePlugin()
+return { mutatedNodeIds: nodes.map((node) => node.id) }
 ```
 
 ### Add Prefix with `/` Separator (Layer Panel Grouping)
@@ -277,12 +260,13 @@ const icons = figma.currentPage
   .findAllWithCriteria({ types: ['INSTANCE'] })
   .filter((n) => n.name.toLowerCase().includes('icon'))
 
+const mutatedNodeIds = []
 for (const icon of icons) {
   if (!icon.name.startsWith('icons/')) {
     icon.name = `icons/${icon.name}`
+    mutatedNodeIds.push(icon.id)
   }
 }
 
-console.log(`Prefixed ${icons.length} icon layers`)
-figma.closePlugin()
+return { mutatedNodeIds }
 ```

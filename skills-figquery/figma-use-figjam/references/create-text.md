@@ -19,8 +19,7 @@ const text = figma.createText()
 await figma.loadFontAsync(text.fontName)
 text.characters = 'Brainstorming instructions'
 
-console.log('Created text:', text.id, text.characters)
-figma.closePlugin()
+return { createdNodeIds: [text.id] }
 ```
 
 ## Text Wrapping and Width Constraints
@@ -95,16 +94,18 @@ Check `textNode.hasMissingFont` before loading. If `true`, the font is not avail
 
 ```javascript
 const text = await figma.getNodeByIdAsync('123:456')
-if (text && text.type === 'TEXT') {
-  if (text.hasMissingFont) {
-    console.warn('Text uses a missing font; cannot safely edit content.')
-  } else {
-    const segments = text.getStyledTextSegments(['fontName'])
-    await Promise.all(segments.map((s) => figma.loadFontAsync(s.fontName)))
-    text.characters = 'Updated text'
-  }
+if (!text || text.type !== 'TEXT') {
+  throw new Error('Expected a TEXT node at 123:456')
 }
-figma.closePlugin()
+
+if (text.hasMissingFont) {
+  throw new Error(`Text node ${text.id} has a missing font`)
+}
+
+const segments = text.getStyledTextSegments(['fontName'])
+await Promise.all(segments.map((s) => figma.loadFontAsync(s.fontName)))
+text.characters = 'Updated text'
+return { mutatedNodeIds: [text.id] }
 ```
 
 ## Color Palette
@@ -186,7 +187,7 @@ await figma.loadFontAsync(text.fontName)
 text.characters = 'Blue label'
 text.fills = [{ type: 'SOLID', color: h(0x3d, 0xad, 0xff) }] // Blue #3DADFF
 
-figma.closePlugin()
+return { createdNodeIds: [text.id] }
 ```
 
 ### Changing Color on an Existing Text Node
@@ -195,28 +196,32 @@ figma.closePlugin()
 const h = (r, g, b) => ({ r: r / 255, g: g / 255, b: b / 255 })
 
 const text = await figma.getNodeByIdAsync('123:456')
-if (text && text.type === 'TEXT') {
-  // Fills can be set without loading the font
-  text.fills = [{ type: 'SOLID', color: h(0x97, 0x47, 0xff) }] // Violet #9747FF
-  console.log('Updated text color')
+if (!text || text.type !== 'TEXT') {
+  throw new Error('Expected a TEXT node at 123:456')
 }
-figma.closePlugin()
+
+// Fills can be set without loading the font
+text.fills = [{ type: 'SOLID', color: h(0x97, 0x47, 0xff) }] // Violet #9747FF
+
+return { mutatedNodeIds: [text.id] }
 ```
 
 ## Setting Text on an Existing Node
 
 ```javascript
 const text = await figma.getNodeByIdAsync('123:456')
-if (text && text.type === 'TEXT') {
-  if (text.hasMissingFont) {
-    console.warn('Missing font; skipping content update.')
-  } else {
-    const segments = text.getStyledTextSegments(['fontName'])
-    await Promise.all(segments.map((s) => figma.loadFontAsync(s.fontName)))
-    text.characters = 'New content'
-  }
+if (!text || text.type !== 'TEXT') {
+  throw new Error('Expected a TEXT node at 123:456')
 }
-figma.closePlugin()
+
+if (text.hasMissingFont) {
+  throw new Error(`Text node ${text.id} has a missing font`)
+}
+
+const segments = text.getStyledTextSegments(['fontName'])
+await Promise.all(segments.map((s) => figma.loadFontAsync(s.fontName)))
+text.characters = 'New content'
+return { mutatedNodeIds: [text.id] }
 ```
 
 ## FigJam Preset Font Sizes
@@ -257,7 +262,7 @@ text.fontSize = FIGJAM_FONT_SIZES.medium // 24 — matches FigJam "Medium"
 text.textAlignHorizontal = 'CENTER'
 text.textAlignVertical = 'CENTER'
 
-figma.closePlugin()
+return { createdNodeIds: [text.id] }
 ```
 
 ## Bulleted and Numbered Lists
@@ -302,7 +307,7 @@ for (let i = 0; i < items.length; i++) {
   offset = end
 }
 
-figma.closePlugin()
+return { createdNodeIds: [text.id] }
 ```
 
 ### Example: Bulleted list
@@ -335,19 +340,21 @@ for (let i = 0; i < items.length; i++) {
   offset = end
 }
 
-figma.closePlugin()
+return { createdNodeIds: [text.id] }
 ```
 
 ## Cloning Text Nodes
 
 ```javascript
 const original = await figma.getNodeByIdAsync('123:456')
-if (original && original.type === 'TEXT') {
-  const clone = original.clone()
-  clone.x = original.x + original.width + 20
-  console.log('Cloned text:', clone.id)
+if (!original || original.type !== 'TEXT') {
+  throw new Error('Expected a TEXT node at 123:456')
 }
-figma.closePlugin()
+
+const clone = original.clone()
+clone.x = original.x + original.width + 20
+
+return { createdNodeIds: [clone.id] }
 ```
 
 ### Modifying existing structures (mind maps, connected text)
@@ -459,12 +466,12 @@ If the parent is a section, resize it afterward to encompass the new content (se
 
 ## Key Points
 
-- **Always wrap code in an async IIFE:** `(async () => { ... })();`
-- **Always call `figma.closePlugin()`** at the end of every code path.
+- **Use top-level `await` and `return`.** `use_figma` supplies the async context; do not wrap the script in an async IIFE or call `figma.closePlugin()`.
+- **Return created or mutated node IDs.** `console.log()` output is not returned to the agent.
 - **Follow the [canonical text-edit recipe](../../figma-use/references/gotchas.md#canonical-text-edit-recipe-font-load--await--mutate--return-ids)** for `characters`, `fontSize`, `fontName`, or any property that affects layout; not required for `fills` (color) only.
 - **Check `hasMissingFont`** when editing existing text; do not assume fonts are available.
 - **Use node IDs** from the user message, not `figma.currentPage.selection`.
 - **Use the FigJam palette** with `hex/255` for text color.
 - **Prefer FigJam font presets** (Inter, Merriweather, Roboto Mono, Figma Hand — UI labels: Simple, Bookish, Technical, Scribbled) and **preset font sizes** (16, 24, 40, 64, 96) so created text aligns with the font and size dropdowns in the UI.
 - **For bulleted/numbered lists:** use `setRangeListOptions` and `setRangeIndentation` on line ranges; do not embed bullet or number characters in the text if it will be formatted as an ordered or unordered list.
-- **Verify changes** by logging before/after values and exporting images when supported.
+- **Verify changes** by returning relevant values with the affected node IDs; use a screenshot when visual verification is needed.
