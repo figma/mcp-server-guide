@@ -83,13 +83,11 @@ It's a judgment call, not a default. Deploy it when the user's ask clearly benef
 Required:
 - `name`: a descriptive title (shown to the user)
 - `mermaidSyntax`: the Mermaid source
+- `fileKey`: the key of an existing FigJam file (`figma.com/board/{fileKey}/...`). Always pass a `fileKey` — if the user didn't provide an existing FigJam file, create one first using `create_new_file` (load the [figma-create-new-file](../figma-create-new-file/SKILL.md) skill first, with `editorType: "figjam"`) and pass the returned `file_key` here.
 
 Optional:
 - `userIntent`: a short sentence describing what the user is trying to accomplish — helps telemetry and downstream tuning
 - `useArchitectureLayoutCode`: **only for architecture diagrams**; value is specified in `references/architecture.md`
-- `fileKey`: if the user wants the diagram added to an existing FigJam file instead of a new one
-
-Do **not** call `create_new_file` before `generate_diagram` — the tool creates its own file.
 
 ## Step 7: After generation
 
@@ -99,14 +97,14 @@ Do **not** call `create_new_file` before `generate_diagram` — the tool creates
 
 ### Reuse the same file when iterating or adding related diagrams
 
-Every call to `generate_diagram` without a `fileKey` creates a new FigJam file in the user's drafts. Regenerating 4 times = 4 draft files to clean up. Prefer reusing the existing file when:
+Always pass the existing `fileKey` rather than creating another file with `create_new_file` (or omitting `fileKey`, which creates a new FigJam file in the user's drafts). Regenerating 4 times into new files = 4 draft files to clean up. Reuse the existing file when:
 
 - The user is iterating on the same diagram ("try again with…", "change the labels…").
 - The user wants a follow-up diagram that lives alongside the first (e.g. a sequence diagram next to a flowchart of the same system).
 
 How to reuse:
 
-1. **Pass `fileKey`** on subsequent `generate_diagram` calls. Extract from a `figma.com/board/{fileKey}/...` URL. The diagram is added to the existing file rather than creating a new one.
+1. **Pass the same `fileKey`** on subsequent `generate_diagram` calls (either the `file_key` returned by `create_new_file` or extracted from a `figma.com/board/{fileKey}/...` URL). The diagram is added to the existing file rather than creating a new one.
 2. If you want to replace the previous diagram rather than adding next to it, use the `use_figma` tool (see the `figma-use-figjam` skill) to delete the old diagram's nodes first, then call `generate_diagram` with the same `fileKey`. Or leave the old diagram and place the new one beside it — readers often benefit from seeing the history of attempts.
 
 Ask the user which they prefer the first time you iterate — "regenerate over the old one, or keep both side-by-side?" — and remember their answer for subsequent iterations in the session.

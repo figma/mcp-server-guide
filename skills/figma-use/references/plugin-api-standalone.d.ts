@@ -2313,10 +2313,6 @@ interface NoiseEffectBase {
    */
   readonly visible: boolean
   /**
-   * The blend mode of the noise.
-   */
-  readonly blendMode: BlendMode
-  /**
    * The size of the noise effect. Applies to both axes. When `noiseSizeVector` is set, this value
    * is always equal to `noiseSizeVector.x`.
    */
@@ -3839,6 +3835,11 @@ type KeyframePropertyFieldName =
   | 'SCALE_XY'
   | 'PATH_TRIM_START'
   | 'PATH_TRIM_END'
+  | 'TRANSFORM_3D_TRANSLATION_Z'
+  | 'TRANSFORM_3D_ROTATION_X'
+  | 'TRANSFORM_3D_ROTATION_Y'
+  | 'TRANSFORM_3D_ROTATION_Z'
+  | 'SCENE_3D_PERSPECTIVE'
 /**
  * @see https://developers.figma.com/docs/plugins/api/Motion
  */
@@ -4917,6 +4918,73 @@ interface DimensionAndPositionMixin {
    * The bounds of the node that does not include rendered properties like drop shadows or strokes. The `x` and `y` inside this property represent the absolute position of the node on the page.
    */
   readonly absoluteBoundingBox: Rect | null
+}
+/**
+ * A node's 3D transform, set with {@link Transform3dMixin.transform3d}.
+ *
+ * `NONE` removes the transform. `FIXED_ORDER` uses the transform order translateZ → rotateX → rotateY → rotateZ.
+ *
+ * `FREEFORM` represents an imported transform. Assigning it throws an error.
+ */
+type Transform3d =
+  | { readonly type: 'NONE' }
+  | {
+      readonly type: 'FIXED_ORDER'
+      /** Z translation in pixels, equivalent to CSS `translateZ()`. */
+      readonly translateZ: number
+      /** X-axis rotation in degrees, equivalent to CSS `rotateX()`. */
+      readonly rotateX: number
+      /** Y-axis rotation in degrees, equivalent to CSS `rotateY()`. */
+      readonly rotateY: number
+      /** Z-axis rotation in degrees, equivalent to CSS `rotateZ()`. */
+      readonly rotateZ: number
+      /** Whether the back of the layer is shown. `true` maps to CSS `backface-visibility: visible`; `false` to `backface-visibility: hidden`. Defaults to true when omitted. */
+      readonly backfaceVisible?: boolean
+      /** Whether the 3D transform is enabled. Turning it off keeps its settings. Defaults to true when omitted. */
+      readonly visible?: boolean
+    }
+  | {
+      readonly type: 'FREEFORM'
+      readonly backfaceVisible: boolean
+      readonly visible?: boolean
+    }
+
+/** One axis of a {@link TransformOrigin}. */
+interface TransformOriginAxis {
+  /** The unit for this axis. `PERCENT` is relative to the node's width or height; `PIXELS` is an offset from its top-left corner. */
+  readonly unit: 'PERCENT' | 'PIXELS'
+  /** The finite offset in the specified unit. Values outside the node's bounds are allowed. */
+  readonly value: number
+}
+
+/** The origin for a node's 3D transform. Defaults to 50 percent on both axes. */
+interface TransformOrigin {
+  readonly x: TransformOriginAxis
+  readonly y: TransformOriginAxis
+}
+
+/** The shared 3D rendering context for a frame, component, or instance. */
+interface Scene3d {
+  /** Perspective distance in pixels. Negative values disable perspective; `-1` is the default. */
+  readonly perspective: number
+  /** Whether children share a 3D rendering context. */
+  readonly preserve3d: boolean
+  /** Whether the scene's perspective effect is applied. Defaults to `true` when omitted. */
+  readonly visible?: boolean
+}
+
+/** A frame-like container's shared 3D rendering context. */
+interface Scene3dMixin {
+  /** The container's {@link Scene3d}, or `null` when none is configured. */
+  scene3d: Scene3d | null
+}
+
+/** A node's 3D transform and its transform origin. */
+interface Transform3dMixin {
+  /** The node's {@link Transform3d}. Assign `{ type: 'NONE' }` to remove it. */
+  transform3d: Transform3d
+  /** The origin for the node's 3D transform. */
+  transformOrigin: TransformOrigin
 }
 /**
  * @see https://developers.figma.com/docs/plugins/api/node-properties
@@ -6756,6 +6824,7 @@ interface DefaultShapeMixin
     BlendMixin,
     GeometryMixin,
     LayoutMixin,
+    Transform3dMixin,
     ExportMixin {}
 /**
  * @see https://developers.figma.com/docs/plugins/api/node-properties
@@ -6817,7 +6886,8 @@ interface BaseFrameMixin
 /**
  * @see https://developers.figma.com/docs/plugins/api/node-properties
  */
-interface DefaultFrameMixin extends BaseFrameMixin, FramePrototypingMixin, InteractivityMixin {}
+interface DefaultFrameMixin
+  extends BaseFrameMixin, FramePrototypingMixin, InteractivityMixin, Transform3dMixin {}
 
 interface OpaqueNodeMixin
   extends BaseNodeMixin, SceneNodeMixin, ExportMixin, DimensionAndPositionMixin {}
@@ -8153,7 +8223,7 @@ interface PageNode
    */
   focusedNode: SceneNode | null
 }
-interface FrameNode extends DefaultFrameMixin {
+interface FrameNode extends DefaultFrameMixin, Scene3dMixin {
   /**
    * The type of this node, represented by the string literal "FRAME".
    */
@@ -8172,6 +8242,7 @@ interface GroupNode
     ContainerMixin,
     BlendMixin,
     LayoutMixin,
+    Transform3dMixin,
     ExportMixin,
     AspectRatioLockMixin {
   /**
@@ -8195,6 +8266,7 @@ interface TransformGroupNode
     ContainerMixin,
     BlendMixin,
     LayoutMixin,
+    Transform3dMixin,
     ExportMixin,
     AspectRatioLockMixin {
   /**
@@ -8527,7 +8599,8 @@ interface ComponentSetNode extends BaseFrameMixin, PublishableMixin, ComponentPr
 /**
  * @see https://developers.figma.com/docs/plugins/api/ComponentNode
  */
-interface ComponentNode extends DefaultFrameMixin, PublishableMixin, ComponentPropertiesMixin {
+interface ComponentNode
+  extends DefaultFrameMixin, PublishableMixin, ComponentPropertiesMixin, Scene3dMixin {
   /**
    * The type of this node, represented by the string literal "COMPONENT"
    */
@@ -8562,7 +8635,7 @@ type ComponentProperties = {
     }
   }
 }
-interface InstanceNode extends DefaultFrameMixin {
+interface InstanceNode extends DefaultFrameMixin, Scene3dMixin {
   /**
    * The type of this node, represented by the string literal "INSTANCE"
    */
@@ -9594,7 +9667,7 @@ interface SectionNode
 /**
  * @see https://developers.figma.com/docs/plugins/api/SlideNode
  */
-interface SlideNode extends BaseFrameMixin {
+interface SlideNode extends BaseFrameMixin, Transform3dMixin {
   /**
    * The type of this node, represented by the string literal "SLIDE"
    */
@@ -10683,6 +10756,15 @@ interface InteractivityMixin {
    * Removes an interaction if its trigger and actions are supported.
    */
   removeInteractionAsync(options: RemoveInteractionOptions): Promise<void>
+}
+
+export {
+  Scene3d,
+  Scene3dMixin,
+  Transform3d,
+  Transform3dMixin,
+  TransformOrigin,
+  TransformOriginAxis,
 }
 
 // prettier-ignore
