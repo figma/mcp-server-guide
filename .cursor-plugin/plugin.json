@@ -16,6 +16,6 @@
     "ui",
     "code-connect"
   ],
-  "skills": "./skills-figquery/",
+  "skills": "./skills/",
   "mcpServers": "./.mcp.json"
 }
