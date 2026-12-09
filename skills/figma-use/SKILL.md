@@ -60,6 +60,8 @@ IMPORTANT: Whenever you work with design systems, start with [working-with-desig
 20. **Broad reads return `id`, `name`, `type` and counts only.** Fetch details for selected IDs in later calls. Return each file-wide inventory — variables, text styles, effect styles, paint styles, components, pages — in its own call; do not combine them into one return.
 21. **When a read may be large, measure the serialized return before returning it.** Bytes, not array length: `.slice()` bounds row count but not per-item size. If over budget, narrow the ID set or split across calls. Never drop required IDs or silently truncate.
 22. **Keep the full JSON request within 100 KiB (UTF-8).** Split oversized calls. Do not embed Base64 image data or image byte arrays.
+23. **Use `screenshot()` or `figma.io.write()` for image previews.** Use `await node.screenshot()` to inspect a node or `figma.io.write('preview.png', pngBytes)` for PNG bytes from the script. Keep image base64 and byte arrays out of `return`.
+24. **Download canvas assets with the `download_assets` tool.** Use it for node exports (PNG/SVG/JPG/PDF) and source images instead of returning file contents, then run the `curl` command it returns and tell the user the saved paths. Return the ID of any node the script creates or edits for export; export a temporary edit before deleting it.
 > For detailed WRONG/CORRECT examples of each rule, see [Gotchas & Common Mistakes](references/gotchas.md).
 
 ## 2. Page Rules (Critical)
@@ -83,9 +85,9 @@ for (const page of figma.root.children) {
 
 Default to parallel fan-out for any multi-page work — reads and writes alike. You can also call `use_figma` multiple times to build incrementally (e.g. `return` metadata about existing nodes, then modify them in a subsequent script). See [gotchas.md → Set current page once per `use_figma` call](references/gotchas.md#set-current-page-once-per-use_figma-call--split-multi-page-work-into-parallel-calls) for the full rationale.
 
-## 3. `return` Is Your Output Channel
+## 3. Script Output
 
-The agent sees **ONLY** the value you `return` — `console.log()` is invisible (Rule 4), and thrown errors are auto-captured (let them propagate or `throw` explicitly). The hard requirement is Rule 15: every script that creates or mutates canvas nodes **MUST** return all affected node IDs plus any actionable status in a structured object — e.g. `return { createdNodeIds: [...], mutatedNodeIds: [...], count: 5, errors: [] }` — so subsequent calls can reference, validate, or clean them up.
+Use `return` for structured text. For previews, follow Rule 23. `console.log()` is invisible (Rule 4), and thrown errors are auto-captured (let them propagate or `throw` explicitly). The hard requirement is Rule 15: every script that creates or mutates canvas nodes **MUST** return all affected node IDs plus any actionable status in a structured object — e.g. `return { createdNodeIds: [...], mutatedNodeIds: [...], count: 5, errors: [] }` — so subsequent calls can reference, validate, or clean them up.
 
 ## 4. Editor Mode
 
@@ -259,7 +261,7 @@ When building complex layouts, set `placeholder = true` on sections before popul
 
 ### `await node.screenshot(opts?)` — inline screenshots
 
-Capture a node as a PNG and return it inline in the response. Eliminates the need for a separate `get_screenshot` call.
+Capture a node as a PNG preview inline in the response. Eliminates the need for a separate `get_screenshot` call.
 
 ```js
 // Take a screenshot of a frame (returned inline in the tool response)

@@ -687,17 +687,18 @@ frame.appendChild(t)
 t.layoutSizingHorizontal = 'FILL'
 t.characters = longString          // wraps to one char per line → width ≈ 0, height ≈ 348114
 
-// CORRECT — switch to HEIGHT autoresize and set an explicit width, then verify
+// CORRECT — resize to the target width first, then set textAutoResize = 'HEIGHT'
+// (calling resize() AFTER textAutoResize='HEIGHT' resets it to 'NONE' if height changes)
 const t = figma.createText()
 frame.appendChild(t)
+t.resize(852, t.height)                     // e.g. parent 900 − 24*2 padding
 t.textAutoResize = 'HEIGHT'                 // grow vertically, wrap at a fixed width
 t.layoutSizingHorizontal = 'FIXED'
-t.resize(852, t.height)                     // e.g. parent 900 − 24*2 padding
 t.characters = longString
 if (t.width === 0) throw new Error('text collapsed — width not applied')
 ```
 
-Set `textAutoResize = 'HEIGHT'` (or `'NONE'`) **before** sizing or assigning `characters`. `FILL` on a TEXT child only works once the node is in `HEIGHT`/`NONE` mode and the auto-layout parent has a committed fixed counter-axis width — when in doubt, prefer explicit `'FIXED'` + `resize()`.
+Call `resize()` **before** setting `textAutoResize = 'HEIGHT'` (calling `resize()` afterward resets `textAutoResize` to `'NONE'` whenever height changes, producing fixed-height clipped text), and set `textAutoResize = 'HEIGHT'` before assigning `characters`. `FILL` on a TEXT child only works once the node is in `HEIGHT`/`NONE` mode and the auto-layout parent has a committed fixed counter-axis width — when in doubt, prefer explicit `resize()` + `textAutoResize = 'HEIGHT'` + `'FIXED'`.
 
 ## `layoutGrow` with a hugging parent causes content compression
 

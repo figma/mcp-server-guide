@@ -33,14 +33,14 @@ Not all diagram types benefit equally. Rough priority for deploying the workflow
 ## 3. The pattern
 
 ```
-1. Generate: call generate_diagram → capture fileKey from the returned URL
+1. Generate: call generate_diagram with the target FigJam fileKey (existing or created via create_new_file)
 2. (Optional) Inspect: get_figjam(fileKey) to discover node IDs / positions if you need
                         to anchor extensions precisely
 3. Extend: call use_figma with the same fileKey, applying one or more recipes
 4. Report: share the file link + a one-line summary of what you added
 ```
 
-**fileKey reuse is non-negotiable.** Every `use_figma` call after generation must pass the `fileKey` you parsed from the `generate_diagram` response URL (`figma.com/board/{fileKey}/...`). Never call `create_new_file` in this workflow — extensions go into the same file as the diagram. Multiple drafts pollute the user's file list.
+**fileKey reuse is non-negotiable.** Every `use_figma` call after generation must pass the same `fileKey` you passed to `generate_diagram`. Do not call `create_new_file` again for extensions — extensions go into the same file as the diagram. Multiple drafts pollute the user's file list.
 
 **Inspection is optional.** Skip `get_figjam` when your extensions don't need precise anchoring (e.g., adding a title text block above the diagram, adding a legend off to one side). Call it when you need to know where a specific node ended up (e.g., placing a sticky note adjacent to "Login" step).
 

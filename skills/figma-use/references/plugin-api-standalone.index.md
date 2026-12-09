@@ -1,6 +1,6 @@
 # Plugin API Index
 
-> Full typings: `plugin-api-standalone.d.ts` (10,854 lines)
+> Full typings: `plugin-api-standalone.d.ts` (10,771 lines)
 > Grep by symbol name to jump to definition. All `L#` line numbers refer to that file.
 > This index describes the APIs available through `use_figma`. See the `.d.ts` for full type declarations.
 
@@ -180,6 +180,8 @@ type BaseNode   (L9724) = DocumentNode | PageNode | SceneNode
 | `SceneNodeMixin`             | L4181 | `visible`, `locked`, `opacity`, variable bindings                                               |
 | `ChildrenMixin`              | L4559 | `children`, `appendChild()`, `insertChild()`, `findAll()`, `findOne()`, `findAllWithCriteria()` |
 | `LayoutMixin`                | L4924 | `x`, `y`, `width`, `height`, `rotation`, `resize()`, `rescale()`                                |
+| `Transform3dMixin`           | L4983 | `transform3d`, `transformOrigin`                                                                 |
+| `Scene3dMixin`               | L4977 | `scene3d` on frame-like containers                                                              |
 | `AutoLayoutMixin`            | L5204 | `layoutMode`, axis alignment, padding, `itemSpacing`, `layoutSizingHorizontal/Vertical`         |
 | `AutoLayoutChildrenMixin`    | L6024 | `layoutAlign`, `layoutGrow`, sizing — **set AFTER `appendChild()`**                             |
 | `GridLayoutMixin`            | L5766 | CSS Grid tracks, gap, template                                                                  |
@@ -197,9 +199,26 @@ type BaseNode   (L9724) = DocumentNode | PageNode | SceneNode
 | `PluginDataMixin`            | L4124 | `getSharedPluginData()`, `setSharedPluginData()`, `getSharedPluginDataKeys()`                   |
 | `FramePrototypingMixin`      | L6638 | `overflowDirection`, `numberOfFixedChildren`                                                    |
 | `BaseFrameMixin`             | L6763 | ChildrenMixin + LayoutMixin + AutoLayoutMixin + GeometryMixin + …                               |
-| `DefaultFrameMixin`          | L6820 | BaseFrameMixin + FramePrototypingMixin + InteractivityMixin                                          |
-| `DefaultShapeMixin`          | L6751 | BlendMixin + GeometryMixin + LayoutMixin + ExportMixin + InteractivityMixin                          |
+| `DefaultFrameMixin`          | L6889 | BaseFrameMixin + FramePrototypingMixin + InteractivityMixin + Transform3dMixin                     |
+| `DefaultShapeMixin`          | L6819 | BlendMixin + GeometryMixin + LayoutMixin + Transform3dMixin + ExportMixin + InteractivityMixin     |
 | `ExplicitVariableModesMixin` | L7999 | `setExplicitVariableModeForCollection()`                                                        |
+
+---
+
+## 3D Transforms
+
+Feature-detect the 3D Plugin API with `'transform3d' in node` before using it.
+
+| Type / mixin | L# | Provides |
+| --- | --- | --- |
+| `Transform3d` | L4929 | `NONE`, writable `FIXED_ORDER`, or read-only imported `FREEFORM` transforms |
+| `TransformOrigin` | L4961 | X/Y pivot axes in pixels or percent |
+| `Scene3d` | L4967 | Scene perspective, preserve-3D, and visibility |
+| `Transform3dMixin` | L4983 | `transform3d`, `transformOrigin` |
+| `Scene3dMixin` | L4977 | `scene3d` on frame, component, and instance nodes |
+
+`transform3d` uses translateZ → rotateX → rotateY → rotateZ. Perspective belongs on the
+container's `scene3d`, not on an individual node.
 
 ---
 
@@ -416,6 +435,8 @@ OverlayPositionType     OverlayBackground       OverlayBackgroundInteractionPubl
 ConnectorEndpointPositionConnectorEndpointPositionAndEndpointNodeIdConnectorEndpointEndpointNodeIdAndMagnetConnectorEndpoint
 ConnectorStrokeCap      BaseNodeMixin           PluginDataMixin         SceneNodeMixin
 MotionNodeMixin         VariableBindableNodeFieldVariableBindableTextFieldVariableBindablePaintField
+Transform3d             TransformOriginAxis      TransformOrigin         Scene3d
+Transform3dMixin        Scene3dMixin
 VariableBindablePaintStyleFieldVariableBindableColorStopFieldVariableBindableEffectFieldVariableBindableEffectStyleField
 VariableBindableLayoutGridFieldVariableBindableGridStyleFieldVariableBindableComponentPropertyFieldVariableBindableComponentPropertyDefinitionField
 StickableMixin          ChildrenMixin           ConstraintMixin         DimensionAndPositionMixin
@@ -475,7 +496,7 @@ These helpers are available when running code with `use_figma`.
 
 | Method                       | Returns | Description                                      |
 | ---------------------------- | ------- | ------------------------------------------------ |
-| `figma.io.write(path, data)` | `void`  | Write image/data to be returned in tool response |
+| `figma.io.write(path, data)` | `void`  | Write PNG bytes as preview images, separate from the script's return value (at most 5 images, each ≤ 1,000,000 base64 characters) |
 
 ### Types
 

@@ -41,11 +41,12 @@ connector.connectorStart = { position: { x: 100, y: 200 } }
 connector.connectorEnd = { position: { x: 400, y: 200 } }
 ```
 
-### Attached to a node at a specific position (relative, 0–1)
+### Attached to a node at a specific position (pixel offset from node top-left)
 
 ```javascript
-connector.connectorStart = { endpointNodeId: nodeA.id, position: { x: 1, y: 0.5 } }
-connector.connectorEnd = { endpointNodeId: nodeB.id, position: { x: 0, y: 0.5 } }
+// `position` is in pixels relative to the node's top-left corner (not 0–1 normalized)
+connector.connectorStart = { endpointNodeId: nodeA.id, position: { x: nodeA.width, y: nodeA.height / 2 } }
+connector.connectorEnd = { endpointNodeId: nodeB.id, position: { x: 0, y: nodeB.height / 2 } }
 ```
 
 ## Line Types
@@ -344,4 +345,5 @@ return { createdNodeIds: [clone.id] }
 - **Default caps**: start = `'NONE'`, end = `'ARROW_LINES'` — explicitly set both if you want a different configuration.
 - **Use node IDs** from the user message, not `figma.currentPage.selection`.
 - **Use `attachedConnectors`** to find existing connectors on a node.
+- **Deleting a node deletes its attached connectors** — if you are replacing a shape or sticky, record or re-attach its `attachedConnectors` before calling `node.remove()`.
 - **Verify changes** by returning relevant values with the affected node IDs; use a screenshot when visual verification is needed.
