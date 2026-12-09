@@ -31,6 +31,22 @@
           "use_figma": "Use Figma",
           "whoami": "Who Am I"
         }
+      },
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://www.figma.com/oauth/mcp",
+            "tokenUrl": "https://api.figma.com/v1/oauth/token",
+            "registrationUrl": "https://api.figma.com/v1/oauth/mcp/register",
+            "client": {
+              "mode": "dcr"
+            },
+            "baseScopes": [
+              "mcp:connect"
+            ]
+          }
+        }
       }
     }
   }
