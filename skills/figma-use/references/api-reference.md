@@ -354,7 +354,6 @@ function walk(node) {
 | `figma.openExternal()` | No-op (silently ignored) |
 | `figma.loadAllPagesAsync()` | Not implemented |
 | `figma.setFileThumbnailNodeAsync()` | Not implemented |
-| `figma.saveVersionHistoryAsync()` | Not implemented |
 | `figma.currentUser` | Not implemented |
 | `figma.variables.extendLibraryCollectionByKeyAsync()` | Not implemented |
 | `figma.teamLibrary.*` | Not implemented (requires the team-library backend) |

@@ -7,7 +7,7 @@
     "url": "https://github.com/figma/mcp-server-guide",
     "source": "github"
   },
-  "version": "2.2.263",
+  "version": "2.2.268",
   "remotes": [
     {
       "type": "streamable-http",
