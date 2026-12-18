@@ -133,26 +133,21 @@ def match_frames_to_scores(
     Build the manifest by matching each extracted frame to its scene score.
     Frame index N corresponds to timestamp N/fps seconds.
     """
+    # Both ffmpeg passes use the same fps filter. Round to recover the frame
+    # index from timestamps printed with limited precision (e.g. 0.333333).
+    scores_by_frame = {round(ts * fps): score for ts, score in scene_scores.items()}
+
     frames = []
     for i, path in enumerate(frame_paths):
         timestamp = i / fps
-
-        # Find the closest scene score timestamp within a small window
-        window = 1.0 / fps  # within one frame's width
-        closest_score = 0.0
-        for ts, score in scene_scores.items():
-            if abs(ts - timestamp) <= window:
-                if score > closest_score:
-                    closest_score = score
-
-        is_key = closest_score >= threshold
+        score = scores_by_frame.get(i, 0.0)
 
         frames.append({
             "index": i,
             "path": path,
             "timestamp_s": round(timestamp, 3),
-            "scene_score": round(closest_score, 4),
-            "is_key_frame": is_key
+            "scene_score": round(score, 4),
+            "is_key_frame": score >= threshold
         })
 
     return frames
